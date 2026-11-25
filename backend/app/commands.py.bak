@@ -1,0 +1,54 @@
+import click
+
+from flask.cli import with_appcontext
+from sqlalchemy import select
+
+from app.extensions import db
+from app.models import Role
+
+
+DEFAULT_ROLES = {
+    "administrador": "Administración completa del sistema",
+    "profesor": "Gestión de exámenes, preguntas y calificaciones",
+    "estudiante": "Presentación de exámenes y consulta de resultados",
+}
+
+
+@click.command("seed-roles")
+@with_appcontext
+def seed_roles():
+    """Registra los roles iniciales de SecureExam."""
+
+    created = 0
+    existing = 0
+
+    try:
+        for name, description in DEFAULT_ROLES.items():
+            role = db.session.execute(
+                select(Role).where(Role.name == name)
+            ).scalar_one_or_none()
+
+            if role is None:
+                db.session.add(
+                    Role(
+                        name=name,
+                        description=description
+                    )
+                )
+                created += 1
+            else:
+                existing += 1
+
+        db.session.commit()
+
+        click.echo("Proceso de roles completado.")
+        click.echo(f"Roles creados: {created}")
+        click.echo(f"Roles existentes: {existing}")
+
+    except Exception:
+        db.session.rollback()
+        raise
+
+
+def register_commands(app):
+    app.cli.add_command(seed_roles)

@@ -1,0 +1,57 @@
+import os
+from datetime import timedelta
+
+from sqlalchemy.engine import URL
+
+
+def build_database_url():
+    required = [
+        "POSTGRES_USER",
+        "POSTGRES_PASSWORD",
+        "POSTGRES_DB"
+    ]
+
+    missing = [key for key in required if not os.getenv(key)]
+
+    if missing:
+        raise RuntimeError(
+            f"Faltan variables de entorno: {', '.join(missing)}"
+        )
+
+    return URL.create(
+        drivername="postgresql+psycopg",
+        username=os.environ["POSTGRES_USER"],
+        password=os.environ["POSTGRES_PASSWORD"],
+        host="127.0.0.1",
+        port=5432,
+        database=os.environ["POSTGRES_DB"]
+    )
+
+
+SECRET_KEY = os.getenv("SECRET_KEY", "")
+
+if len(SECRET_KEY) < 32:
+    raise RuntimeError(
+        "SECRET_KEY debe tener al menos 32 caracteres."
+    )
+
+
+class Config:
+    SECRET_KEY = SECRET_KEY
+
+    SQLALCHEMY_DATABASE_URI = build_database_url()
+    SQLALCHEMY_TRACK_MODIFICATIONS = False
+
+    # Seguridad de cookies de sesión
+    SESSION_COOKIE_HTTPONLY = True
+    SESSION_COOKIE_SAMESITE = "Lax"
+    SESSION_COOKIE_SECURE = (
+        os.getenv("COOKIE_SECURE", "false").lower() == "true"
+    )
+
+    # Duración de sesión
+    PERMANENT_SESSION_LIFETIME = timedelta(minutes=30)
+
+    # Protección CSRF
+    WTF_CSRF_ENABLED = True
+    WTF_CSRF_TIME_LIMIT = 3600
