@@ -1,0 +1,109 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Panel Docente — SecureExam{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1 class="page-title">Panel docente</h1>
+    <p class="page-subtitle">Administra tus evaluaciones programadas, el banco de reactivos y las revisiones pendientes por grupo.</p>
+  </div>
+  <a href="/profesor/examenes/nuevo" class="btn btn-primary">Crear nuevo examen</a>
+</section>
+
+<section class="grid-4" aria-label="Resumen docente">
+  <article class="kpi-card">
+    <div class="kpi-label">Exámenes activos</div>
+    <div class="kpi-value">6</div>
+    <div class="kpi-meta"><span class="state-text state-text--info">3 grupos</span><span>en curso esta semana</span></div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-label">Entregas por revisar</div>
+    <div class="kpi-value">14</div>
+    <div class="kpi-meta"><span class="state-text state-text--warning">Respuestas abiertas</span></div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-label">Reactivos en banco</div>
+    <div class="kpi-value">128</div>
+    <div class="kpi-meta"><span>5 asignaturas clasificadas</span></div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-label">Promedio general</div>
+    <div class="kpi-value">84.6</div>
+    <div class="kpi-meta"><span class="state-text state-text--success">+3.2 pts</span><span>vs primer parcial</span></div>
+  </article>
+</section>
+
+<section class="grid-asym">
+  <article class="surface-card">
+    <div class="surface-card-header">
+      <div>
+        <h2 class="surface-card-title">Exámenes recientes y asignaciones</h2>
+        <p class="surface-card-subtitle">Estado de publicación y tasa de entrega por grupo</p>
+      </div>
+      <a href="/profesor/revision" class="btn btn-sm btn-secondary">Ir a revisión</a>
+    </div>
+
+    <div class="table-scroll">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Evaluación</th>
+            <th>Grupo</th>
+            <th class="col-numeric">Duración</th>
+            <th class="col-numeric">Entregas</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <div style="font-weight:600;">Seguridad en Aplicaciones Web</div>
+              <div class="meta-line"><span>Parcial 2</span><span class="meta-sep">·</span><span>5 reactivos</span></div>
+            </td>
+            <td>Grupo 4B</td>
+            <td class="col-numeric font-mono">45 min</td>
+            <td class="col-numeric font-mono">32 / 34</td>
+            <td><span class="state-text state-text--warning">▲ Por calificar</span></td>
+          </tr>
+          <tr>
+            <td>
+              <div style="font-weight:600;">Arquitectura de Bases de Datos</div>
+              <div class="meta-line"><span>Quiz 3</span><span class="meta-sep">·</span><span>12 reactivos</span></div>
+            </td>
+            <td>Grupo 3A</td>
+            <td class="col-numeric font-mono">30 min</td>
+            <td class="col-numeric font-mono">29 / 29</td>
+            <td><span class="state-text state-text--success">● Calificado</span></td>
+          </tr>
+          <tr>
+            <td>
+              <div style="font-weight:600;">Evaluación Final de Sistemas</div>
+              <div class="meta-line"><span>Ordinario</span><span class="meta-sep">·</span><span>20 reactivos</span></div>
+            </td>
+            <td>Grupo 4B</td>
+            <td class="col-numeric font-mono">90 min</td>
+            <td class="col-numeric font-mono">0 / 34</td>
+            <td><span class="state-text state-text--violet">● Programado</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </article>
+
+  <article class="surface-card">
+    <div class="surface-card-header">
+      <div>
+        <h2 class="surface-card-title">Distribución de calificaciones</h2>
+        <p class="surface-card-subtitle">Última evaluación cerrada (82 entregas)</p>
+      </div>
+    </div>
+    <div id="profesor-distribution-chart" class="chart-canvas"></div>
+  </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/profesor.js') }}"></script>
+{% endblock %}

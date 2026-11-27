@@ -1,0 +1,156 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Grupos y asignaciones — SecureExam{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1 class="page-title">Administración de grupos y asignaciones</h1>
+    <p class="page-subtitle">Consulta los grupos académicos a tu cargo y define qué alumnos pueden presentar cada examen.</p>
+  </div>
+  <button type="button" class="btn btn-secondary" data-open-dialog="assign-exam-dialog">Asignación rápida por grupo</button>
+</section>
+
+<section class="grid-3">
+  <article class="surface-card form-stack">
+    <div>
+      <div class="meta-line"><span>ING-402</span><span class="meta-sep">·</span><span>4 estudiantes en lista</span></div>
+      <h2 class="surface-card-title" style="margin-top:6px;">Grupo 4B — Seguridad Web</h2>
+    </div>
+    <div class="divider-list">
+      <div class="divider-row"><span>Evaluaciones activas</span><strong class="font-mono">2</strong></div>
+      <div class="divider-row"><span>Promedio del grupo</span><strong class="font-mono">86.2</strong></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary btn-sm" data-filter-group-jump="Grupo 4B">Asignar alumnos</button>
+      <a href="/profesor/revision" class="btn btn-secondary btn-sm">Revisar entregas</a>
+    </div>
+  </article>
+
+  <article class="surface-card form-stack">
+    <div>
+      <div class="meta-line"><span>CS-301</span><span class="meta-sep">·</span><span>3 estudiantes en lista</span></div>
+      <h2 class="surface-card-title" style="margin-top:6px;">Grupo 3A — Bases de Datos</h2>
+    </div>
+    <div class="divider-list">
+      <div class="divider-row"><span>Evaluaciones activas</span><strong class="font-mono">1</strong></div>
+      <div class="divider-row"><span>Promedio del grupo</span><strong class="font-mono">83.8</strong></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary btn-sm" data-filter-group-jump="Grupo 3A">Asignar alumnos</button>
+      <a href="/profesor/revision" class="btn btn-secondary btn-sm">Revisar entregas</a>
+    </div>
+  </article>
+
+  <article class="surface-card form-stack">
+    <div>
+      <div class="meta-line"><span>WEB-204</span><span class="meta-sep">·</span><span>2 estudiantes en lista</span></div>
+      <h2 class="surface-card-title" style="margin-top:6px;">Grupo 2C — Arquitectura REST</h2>
+    </div>
+    <div class="divider-list">
+      <div class="divider-row"><span>Evaluaciones activas</span><strong class="font-mono">1</strong></div>
+      <div class="divider-row"><span>Promedio del grupo</span><strong class="font-mono">81.5</strong></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary btn-sm" data-filter-group-jump="Grupo 2C">Asignar alumnos</button>
+      <a href="/profesor/revision" class="btn btn-secondary btn-sm">Revisar entregas</a>
+    </div>
+  </article>
+</section>
+
+<section id="student-assignment-panel" class="surface-card form-stack" aria-label="Asignación individual de alumnos por examen">
+  <div class="surface-card-header" style="margin-bottom:4px;">
+    <div>
+      <h2 class="surface-card-title">Alumnos autorizados para presentar el examen</h2>
+      <p class="surface-card-subtitle">Elige una evaluación y marca los estudiantes habilitados para ingresar y presentar.</p>
+    </div>
+    <div id="assigned-count-label" class="state-text state-text--info font-mono">0 habilitados</div>
+  </div>
+
+  <div class="grid-2">
+    <div class="form-field">
+      <label for="assign-exam-target" class="form-label">Examen a asignar</label>
+      <select id="assign-exam-target" class="form-select"></select>
+    </div>
+    <div class="form-field">
+      <label for="student-assign-search" class="form-label">Buscar estudiante</label>
+      <input
+        id="student-assign-search"
+        type="search"
+        class="form-input"
+        placeholder="Nombre, matrícula o correo institucional..."
+      />
+    </div>
+  </div>
+
+  <div class="toolbar-row">
+    <div class="segmented-tabs" role="tablist" aria-label="Filtrar alumnos por grupo">
+      <button type="button" class="segmented-tab is-active" data-student-group="Todos">Todos</button>
+      <button type="button" class="segmented-tab" data-student-group="Grupo 4B">Grupo 4B</button>
+      <button type="button" class="segmented-tab" data-student-group="Grupo 3A">Grupo 3A</button>
+      <button type="button" class="segmented-tab" data-student-group="Grupo 2C">Grupo 2C</button>
+    </div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" id="select-visible-students-btn" class="btn btn-sm btn-secondary">Seleccionar visibles</button>
+      <button type="button" id="clear-visible-students-btn" class="btn btn-sm btn-ghost">Quitar visibles</button>
+    </div>
+  </div>
+
+  <div id="student-assign-table-wrap" class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th style="width:52px;">Acceso</th>
+          <th>Matrícula</th>
+          <th>Estudiante</th>
+          <th>Grupo</th>
+          <th>Estado</th>
+        </tr>
+      </thead>
+      <tbody id="student-assign-tbody"></tbody>
+    </table>
+  </div>
+
+  <div id="student-assign-empty" class="empty-state" hidden>
+    <p class="empty-state-title" style="font-size:1rem;">Sin alumnos para este filtro</p>
+    <p class="empty-state-desc">Prueba limpiando el buscador o cambiando el grupo seleccionado.</p>
+  </div>
+
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding-top:8px;border-top:1px solid var(--border-hairline);">
+    <span id="assign-status-hint" class="form-hint">Solo los alumnos marcados verán este examen en su portal estudiantil.</span>
+    <button type="button" id="save-student-assignments-btn" class="btn btn-primary">Guardar alumnos asignados</button>
+  </div>
+</section>
+
+<dialog id="assign-exam-dialog" class="app-dialog" aria-labelledby="assign-dialog-title">
+  <div class="dialog-head">
+    <h2 id="assign-dialog-title" style="font-size:1.125rem;">Asignación rápida por grupo completo</h2>
+    <button type="button" class="btn btn-sm btn-ghost" data-close-dialog>Cerrar</button>
+  </div>
+  <form id="assign-exam-form">
+    <div class="dialog-body form-stack">
+      <div class="form-field">
+        <label for="assign-group-select" class="form-label">Grupo destino</label>
+        <select id="assign-group-select" class="form-select">
+          <option value="Grupo 4B">Grupo 4B — Seguridad Web</option>
+          <option value="Grupo 3A">Grupo 3A — Bases de Datos</option>
+          <option value="Grupo 2C">Grupo 2C — Arquitectura REST</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="assign-exam-select" class="form-label">Examen publicado</label>
+        <select id="assign-exam-select" class="form-select"></select>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-secondary" data-close-dialog>Cancelar</button>
+      <button type="submit" class="btn btn-primary">Asignar todo el grupo</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/profesor.js') }}"></script>
+{% endblock %}

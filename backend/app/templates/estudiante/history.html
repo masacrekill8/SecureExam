@@ -1,0 +1,122 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Historial y resultados — SecureExam{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1 class="page-title">Historial de evaluaciones y resultados</h1>
+    <p class="page-subtitle">Consulta tus calificaciones obtenidas, fechas de presentación y retroalimentación docente.</p>
+  </div>
+  <a href="/estudiante" class="btn btn-secondary">Volver a mi panel</a>
+</section>
+
+<section class="surface-card">
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Evaluación</th>
+          <th>Docente</th>
+          <th>Fecha</th>
+          <th class="col-numeric">Calificación</th>
+          <th>Estado</th>
+          <th class="col-numeric">Detalle</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div style="font-weight:600;">Parcial 1 — Fundamentos de Criptografía</div>
+            <div class="meta-line"><span>ING-402</span><span class="meta-sep">·</span><span>15 preguntas</span></div>
+          </td>
+          <td>Dra. Sofía Mendoza</td>
+          <td class="font-mono">2026-10-18</td>
+          <td class="col-numeric font-mono"><strong>92 / 100</strong></td>
+          <td><span class="state-text state-text--success">● Aprobado</span></td>
+          <td class="col-numeric">
+            <button
+              type="button"
+              class="btn btn-sm btn-secondary"
+              data-result-detail
+              data-exam-name="Parcial 1 — Fundamentos de Criptografía"
+              data-exam-score="92 / 100"
+              data-exam-feedback="Excelente análisis sobre firmas digitales, intercambio de llaves y protección contra ataques de repetición."
+            >
+              Ver detalle
+            </button>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600;">Quiz 2 — Control de Sesiones y Cookies</div>
+            <div class="meta-line"><span>ING-402</span><span class="meta-sep">·</span><span>10 preguntas</span></div>
+          </td>
+          <td>Dra. Sofía Mendoza</td>
+          <td class="font-mono">2026-11-02</td>
+          <td class="col-numeric font-mono"><strong>88 / 100</strong></td>
+          <td><span class="state-text state-text--success">● Aprobado</span></td>
+          <td class="col-numeric">
+            <button
+              type="button"
+              class="btn btn-sm btn-secondary"
+              data-result-detail
+              data-exam-name="Quiz 2 — Control de Sesiones y Cookies"
+              data-exam-score="88 / 100"
+              data-exam-feedback="Buen dominio de atributos HttpOnly y SameSite. Reforzar la diferencia entre autenticación y autorización."
+            >
+              Ver detalle
+            </button>
+          </td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600;">Laboratorio 3 — Consultas Seguras SQLAlchemy</div>
+            <div class="meta-line"><span>CS-301</span><span class="meta-sep">·</span><span>8 preguntas</span></div>
+          </td>
+          <td>Mtro. Carlos Rivera</td>
+          <td class="font-mono">2026-11-11</td>
+          <td class="col-numeric font-mono"><strong>84 / 100</strong></td>
+          <td><span class="state-text state-text--success">● Aprobado</span></td>
+          <td class="col-numeric">
+            <button
+              type="button"
+              class="btn btn-sm btn-secondary"
+              data-result-detail
+              data-exam-name="Laboratorio 3 — Consultas Seguras SQLAlchemy"
+              data-exam-score="84 / 100"
+              data-exam-feedback="Correcta parametrización de consultas. Revisa el uso de índices compuestos en el ejercicio 6."
+            >
+              Ver detalle
+            </button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<dialog id="result-detail-dialog" class="app-dialog" aria-labelledby="result-dialog-title">
+  <div class="dialog-head">
+    <h2 id="result-dialog-title" style="font-size:1.125rem;">Detalle de evaluación</h2>
+    <button type="button" class="btn btn-sm btn-ghost" data-close-dialog>Cerrar</button>
+  </div>
+  <div class="dialog-body form-stack">
+    <div style="display:flex;justify-content:space-between;align-items:center;padding-bottom:12px;border-bottom:1px solid var(--border-hairline);">
+      <span style="color:var(--text-secondary);">Calificación final</span>
+      <strong id="result-dialog-score" class="font-mono" style="font-size:1.25rem;color:var(--blue-700);">92 / 100</strong>
+    </div>
+    <div>
+      <div style="font-weight:600;margin-bottom:6px;">Retroalimentación del docente</div>
+      <p id="result-dialog-feedback" style="color:var(--text-secondary);"></p>
+    </div>
+  </div>
+  <div class="dialog-foot">
+    <button type="button" class="btn btn-primary" data-close-dialog>Entendido</button>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/estudiante.js') }}"></script>
+{% endblock %}

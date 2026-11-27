@@ -1,0 +1,96 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Gestión de usuarios — SecureExam{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1 class="page-title">Gestión de usuarios, profesores y estudiantes</h1>
+    <p class="page-subtitle">Consulta cuentas institucionales, filtra por rol académico y administra el estado de acceso.</p>
+  </div>
+  <button type="button" class="btn btn-primary" data-open-dialog="create-user-dialog">Nuevo usuario</button>
+</section>
+
+<section class="surface-card">
+  <div class="table-toolbar">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <label for="admin-users-search" class="sr-only">Buscar usuario por nombre, correo o departamento</label>
+      <input id="admin-users-search" type="search" class="form-input" placeholder="Buscar por nombre, correo o área..." />
+    </div>
+
+    <div class="segmented-tabs" role="group" aria-label="Filtrar por rol">
+      <button type="button" class="segmented-tab is-active" data-user-role-filter="Todos">Todos</button>
+      <button type="button" class="segmented-tab" data-user-role-filter="Administrador">Administradores</button>
+      <button type="button" class="segmented-tab" data-user-role-filter="Profesor">Profesores</button>
+      <button type="button" class="segmented-tab" data-user-role-filter="Estudiante">Estudiantes</button>
+    </div>
+  </div>
+
+  <div id="admin-users-count" class="meta-line" style="margin-bottom:12px;"></div>
+
+  <div id="admin-users-table-wrap" class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Usuario</th>
+          <th>Rol</th>
+          <th>Facultad / Área</th>
+          <th>Último acceso</th>
+          <th>Estado</th>
+          <th class="col-numeric">Acción</th>
+        </tr>
+      </thead>
+      <tbody id="admin-users-tbody"></tbody>
+    </table>
+  </div>
+
+  <div id="admin-users-empty" hidden>
+    {% include "components/empty_state.html" %}
+    <div style="text-align:center;padding-bottom:20px;">
+      <button type="button" id="admin-reset-filters-btn" class="btn btn-secondary btn-sm">Restablecer filtros</button>
+    </div>
+  </div>
+</section>
+
+<dialog id="create-user-dialog" class="app-dialog" aria-labelledby="create-user-title">
+  <div class="dialog-head">
+    <h2 id="create-user-title" style="font-size:1.125rem;">Registrar nuevo usuario</h2>
+    <button type="button" class="btn btn-sm btn-ghost" data-close-dialog aria-label="Cerrar diálogo">Cerrar</button>
+  </div>
+  <form id="create-user-form">
+    <div class="dialog-body form-stack">
+      <div class="form-field">
+        <label for="new-user-name" class="form-label">Nombre completo</label>
+        <input id="new-user-name" type="text" class="form-input" placeholder="Ej. Dra. Elena Torres" required />
+      </div>
+      <div class="form-field">
+        <label for="new-user-email" class="form-label">Correo institucional</label>
+        <input id="new-user-email" type="email" class="form-input" placeholder="e.torres@universidad.edu" required />
+      </div>
+      <div class="grid-2">
+        <div class="form-field">
+          <label for="new-user-role" class="form-label">Rol asignado</label>
+          <select id="new-user-role" class="form-select">
+            <option value="Profesor">Profesor</option>
+            <option value="Estudiante">Estudiante</option>
+            <option value="Administrador">Administrador</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="new-user-dept" class="form-label">Facultad / Carrera</label>
+          <input id="new-user-dept" type="text" class="form-input" placeholder="Ingeniería" />
+        </div>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-secondary" data-close-dialog>Cancelar</button>
+      <button type="submit" class="btn btn-primary">Guardar usuario</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

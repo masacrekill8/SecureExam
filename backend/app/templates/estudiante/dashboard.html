@@ -1,0 +1,68 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Portal del Estudiante — SecureExam{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1 class="page-title">Mi portal académico</h1>
+    <p class="page-subtitle">Consulta tus exámenes disponibles, revisa las instrucciones previas y da seguimiento a tus calificaciones.</p>
+  </div>
+  <a href="/estudiante/examen/instrucciones" class="btn btn-primary">Presentar examen pendiente</a>
+</section>
+
+<section class="grid-4" aria-label="Indicadores del estudiante">
+  <article class="kpi-card">
+    <div class="kpi-label">Exámenes disponibles</div>
+    <div id="student-available-count" class="kpi-value">2</div>
+    <div class="kpi-meta"><span class="state-text state-text--info">Asignados por docente</span></div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-label">Promedio acumulado</div>
+    <div class="kpi-value">88.0</div>
+    <div class="kpi-meta"><span class="state-text state-text--success">+4.5 pts</span><span>últimos 30 días</span></div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-label">Evaluaciones completadas</div>
+    <div class="kpi-value">11</div>
+    <div class="kpi-meta"><span>Periodo 2026-2</span></div>
+  </article>
+  <article class="kpi-card">
+    <div class="kpi-label">Pendientes de nota</div>
+    <div class="kpi-value">1</div>
+    <div class="kpi-meta"><span class="state-text state-text--violet">Revisión docente</span></div>
+  </article>
+</section>
+
+<section class="grid-asym">
+  <article class="surface-card">
+    <div class="surface-card-header">
+      <div>
+        <h2 class="surface-card-title">Exámenes disponibles para presentar</h2>
+        <p class="surface-card-subtitle">Evaluaciones habilitadas para tu cuenta por tu profesor</p>
+      </div>
+    </div>
+
+    <div id="student-assigned-exams-list" class="divider-list"></div>
+    <div id="student-assigned-exams-empty" class="empty-state" hidden>
+      <p class="empty-state-title" style="font-size:1rem;">Sin exámenes asignados por ahora</p>
+      <p class="empty-state-desc">Cuando tu profesor habilite tu cuenta para una evaluación, aparecerá aquí.</p>
+    </div>
+  </article>
+
+  <article class="surface-card">
+    <div class="surface-card-header">
+      <div>
+        <h2 class="surface-card-title">Evolución de calificaciones</h2>
+        <p class="surface-card-subtitle">Últimas 5 evaluaciones calificadas</p>
+      </div>
+    </div>
+    <div id="student-performance-chart" class="chart-canvas"></div>
+  </article>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+<script src="{{ url_for('static', filename='js/estudiante.js') }}"></script>
+{% endblock %}

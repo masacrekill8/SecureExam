@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 440" fill="none" aria-hidden="true">
+  <defs>
+    <linearGradient id="bgGridGrad" x1="0" y1="0" x2="560" y2="440" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E3A8A" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#6D28D9" stop-opacity="0.16"/>
+    </linearGradient>
+    <linearGradient id="cardGrad" x1="110" y1="70" x2="450" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#162244"/>
+      <stop offset="100%" stop-color="#0F172A"/>
+    </linearGradient>
+    <linearGradient id="shieldGrad" x1="280" y1="95" x2="280" y2="235" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#3B82F6"/>
+      <stop offset="100%" stop-color="#6D28D9"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle architectural grid -->
+  <g stroke="#334155" stroke-opacity="0.35" stroke-width="1">
+    <path d="M40 80H520M40 160H520M40 240H520M40 320H520M40 400H520"/>
+    <path d="M80 40V410M180 40V410M280 40V410M380 40V410M480 40V410"/>
+  </g>
+
+  <!-- Soft ambient geometric halo -->
+  <circle cx="280" cy="210" r="155" fill="url(#bgGridGrad)"/>
+
+  <!-- Back stacked exam sheet -->
+  <rect x="132" y="72" width="296" height="260" rx="14" fill="#131E3A" stroke="#2D3E66" stroke-width="1.25"/>
+
+  <!-- Primary secure assessment terminal frame -->
+  <rect x="96" y="102" width="368" height="248" rx="16" fill="url(#cardGrad)" stroke="#3B82F6" stroke-opacity="0.38" stroke-width="1.5"/>
+
+  <!-- Window header bar -->
+  <line x1="96" y1="140" x2="464" y2="140" stroke="#243459" stroke-width="1.25"/>
+  <rect x="118" y="117" width="84" height="8" rx="4" fill="#334155"/>
+  <rect x="382" y="116" width="60" height="10" rx="5" fill="#1D4ED8" fill-opacity="0.45"/>
+
+  <!-- Left question progress matrix inside frame -->
+  <rect x="122" y="162" width="120" height="14" rx="4" fill="#2563EB" fill-opacity="0.22"/>
+  <rect x="122" y="188" width="96" height="8" rx="4" fill="#475569"/>
+  <rect x="122" y="206" width="112" height="8" rx="4" fill="#334155"/>
+
+  <!-- Question matrix cells -->
+  <g>
+    <rect x="122" y="232" width="26" height="26" rx="6" fill="#2563EB"/>
+    <rect x="154" y="232" width="26" height="26" rx="6" fill="#2563EB"/>
+    <rect x="186" y="232" width="26" height="26" rx="6" fill="#6D28D9"/>
+    <rect x="218" y="232" width="26" height="26" rx="6" fill="#1E293B" stroke="#334155"/>
+
+    <rect x="122" y="266" width="26" height="26" rx="6" fill="#2563EB" fill-opacity="0.35" stroke="#3B82F6"/>
+    <rect x="154" y="266" width="26" height="26" rx="6" fill="#1E293B" stroke="#334155"/>
+    <rect x="186" y="266" width="26" height="26" rx="6" fill="#1E293B" stroke="#334155"/>
+    <rect x="218" y="266" width="26" height="26" rx="6" fill="#1E293B" stroke="#334155"/>
+  </g>
+
+  <!-- Right analytics & cryptographic verification card -->
+  <rect x="272" y="162" width="166" height="162" rx="12" fill="#0B132B" stroke="#2D3E66" stroke-width="1.25"/>
+
+  <!-- Central cryptographic shield -->
+  <path d="M355 182L393 197.5V228C393 252.5 376.8 272 355 279C333.2 272 317 252.5 317 228V197.5L355 182Z" fill="url(#shieldGrad)" fill-opacity="0.22" stroke="#60A5FA" stroke-width="1.75" stroke-linejoin="round"/>
+  <path d="M341 229.5L350.5 239L370.5 218.5" stroke="#F8FAFC" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Verified lines below shield -->
+  <rect x="308" y="294" width="94" height="7" rx="3.5" fill="#334155"/>
+  <rect x="324" y="307" width="62" height="6" rx="3" fill="#7C3AED" fill-opacity="0.65"/>
+
+  <!-- Bottom connecting security telemetry line -->
+  <path d="M64 382H196L216 364H344L364 382H496" stroke="#3B82F6" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round"/>
+  <circle cx="216" cy="364" r="4" fill="#3B82F6"/>
+  <circle cx="344" cy="364" r="4" fill="#7C3AED"/>
+</svg>

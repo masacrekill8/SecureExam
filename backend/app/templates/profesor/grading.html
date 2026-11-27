@@ -1,0 +1,98 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Revisión de respuestas y calificaciones — SecureExam{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1 class="page-title">Revisión de respuestas y calificaciones</h1>
+    <p class="page-subtitle">Evalúa reactivos de respuesta abierta mediante rúbrica y consolida la nota final del estudiante.</p>
+  </div>
+  <div class="state-text state-text--violet">
+    <span>Calificación total:</span>
+    <strong id="grading-total-score" class="font-mono" style="font-size:1.125rem;">92 / 100</strong>
+  </div>
+</section>
+
+<section class="grid-asym">
+  <article class="surface-card form-stack">
+    <div class="surface-card-header" style="margin-bottom:4px;">
+      <div>
+        <h2 class="surface-card-title">Entrega de Valentina Paredes</h2>
+        <p class="surface-card-subtitle">Grupo 4B · Parcial 2 — Seguridad en Aplicaciones Web · Entregado hace 22 min</p>
+      </div>
+      <span class="state-text state-text--info">68 / 68 pts automáticos</span>
+    </div>
+
+    <div class="divider-list">
+      <div class="divider-row" style="flex-direction:column;align-items:stretch;gap:12px;">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;">
+          <strong>Pregunta 4 (Abierta · Máx. 16 pts)</strong>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label for="rubric-q4" class="form-label" style="margin:0;">Puntaje:</label>
+            <input id="rubric-q4" type="number" class="form-input font-mono" style="width:88px;min-height:36px;" min="0" max="16" value="14" data-rubric-score />
+          </div>
+        </div>
+        <p style="color:var(--text-secondary);font-size:0.875rem;">«Explica el ciclo completo de autenticación mediante cookies HttpOnly y verificación de sesión.»</p>
+        <div style="padding:14px;background:var(--bg-canvas);border:1px solid var(--border-hairline);border-radius:var(--radius-sm);font-size:0.9375rem;">
+          El cliente solicita el token CSRF vía GET /api/auth/csrf; luego envía credenciales junto con X-CSRFToken al endpoint de login. El servidor valida el token, crea la sesión en backend y devuelve una cookie HttpOnly inaccesible por JavaScript.
+        </div>
+      </div>
+
+      <div class="divider-row" style="flex-direction:column;align-items:stretch;gap:12px;">
+        <div style="display:flex;justify-content:space-between;gap:12px;align-items:center;">
+          <strong>Pregunta 5 (Abierta · Máx. 16 pts)</strong>
+          <div style="display:flex;align-items:center;gap:8px;">
+            <label for="rubric-q5" class="form-label" style="margin:0;">Puntaje:</label>
+            <input id="rubric-q5" type="number" class="form-input font-mono" style="width:88px;min-height:36px;" min="0" max="16" value="10" data-rubric-score />
+          </div>
+        </div>
+        <p style="color:var(--text-secondary);font-size:0.875rem;">«Menciona dos mecanismos que previenen la manipulación del temporizador del examen.»</p>
+        <div style="padding:14px;background:var(--bg-canvas);border:1px solid var(--border-hairline);border-radius:var(--radius-sm);font-size:0.9375rem;">
+          Registrar la marca temporal de inicio en el servidor y validar el tiempo límite en PostgreSQL al recibir la entrega definitiva.
+        </div>
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label for="grading-feedback-note" class="form-label">Retroalimentación docente</label>
+      <textarea id="grading-feedback-note" class="form-textarea" placeholder="Comentarios para el estudiante...">Excelente comprensión del flujo CSRF y cookies HttpOnly.</textarea>
+    </div>
+
+    <div>
+      <button type="button" id="save-grading-btn" class="btn btn-primary">Guardar calificación</button>
+    </div>
+  </article>
+
+  <aside class="surface-card form-stack">
+    <h2 class="surface-card-title">Cola de revisiones del grupo</h2>
+    <div class="divider-list">
+      <div class="divider-row">
+        <div>
+          <div style="font-weight:600;">Valentina Paredes</div>
+          <div class="form-hint">Pendiente de revisión abierta</div>
+        </div>
+        <span class="state-text state-text--info">Activa</span>
+      </div>
+      <div class="divider-row">
+        <div>
+          <div style="font-weight:600;">Mateo Salgado</div>
+          <div class="form-hint">Pendiente de revisión abierta</div>
+        </div>
+        <span class="font-mono">72% auto</span>
+      </div>
+      <div class="divider-row">
+        <div>
+          <div style="font-weight:600;">Diego Morales</div>
+          <div class="form-hint">Evaluado hace 1 h</div>
+        </div>
+        <span class="state-text state-text--success">89 / 100</span>
+      </div>
+    </div>
+  </aside>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/profesor.js') }}"></script>
+{% endblock %}

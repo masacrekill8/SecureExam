@@ -1,0 +1,105 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Banco de preguntas — SecureExam{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1 class="page-title">Banco de preguntas</h1>
+    <p class="page-subtitle">Organiza reactivos reutilizables por tema, tipo de respuesta y nivel de dificultad.</p>
+  </div>
+  <button type="button" class="btn btn-primary" data-open-dialog="create-question-dialog">Nueva pregunta</button>
+</section>
+
+<section class="surface-card">
+  <div class="table-toolbar">
+    <div class="search-box">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <label for="qb-search-input" class="sr-only">Buscar reactivos por enunciado o tema</label>
+      <input id="qb-search-input" type="search" class="form-input" placeholder="Buscar por enunciado o tema..." />
+    </div>
+
+    <div class="segmented-tabs" role="group" aria-label="Filtrar por dificultad">
+      <button type="button" class="segmented-tab is-active" data-qb-difficulty="Todas">Todas</button>
+      <button type="button" class="segmented-tab" data-qb-difficulty="Básica">Básica</button>
+      <button type="button" class="segmented-tab" data-qb-difficulty="Media">Media</button>
+      <button type="button" class="segmented-tab" data-qb-difficulty="Alta">Alta</button>
+    </div>
+  </div>
+
+  <div id="qb-count-label" class="meta-line" style="margin-bottom:12px;"></div>
+
+  <div id="question-bank-table-wrap" class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Reactivo</th>
+          <th>Tipo</th>
+          <th>Dificultad</th>
+          <th class="col-numeric">Valor</th>
+          <th class="col-numeric">Acción</th>
+        </tr>
+      </thead>
+      <tbody id="question-bank-tbody"></tbody>
+    </table>
+  </div>
+
+  <div id="question-bank-empty" hidden>
+    {% include "components/empty_state.html" %}
+    <div style="text-align:center;padding-bottom:20px;">
+      <button type="button" id="qb-reset-btn" class="btn btn-secondary btn-sm">Mostrar todos los reactivos</button>
+    </div>
+  </div>
+</section>
+
+<dialog id="create-question-dialog" class="app-dialog" aria-labelledby="create-q-title">
+  <div class="dialog-head">
+    <h2 id="create-q-title" style="font-size:1.125rem;">Agregar pregunta al banco</h2>
+    <button type="button" class="btn btn-sm btn-ghost" data-close-dialog>Cerrar</button>
+  </div>
+  <form id="create-question-form">
+    <div class="dialog-body form-stack">
+      <div class="form-field">
+        <label for="new-q-stem" class="form-label">Enunciado de la pregunta</label>
+        <textarea id="new-q-stem" class="form-textarea" placeholder="Redacta el planteamiento claro del reactivo..." required></textarea>
+      </div>
+      <div class="grid-2">
+        <div class="form-field">
+          <label for="new-q-topic" class="form-label">Tema / Unidad</label>
+          <input id="new-q-topic" type="text" class="form-input" placeholder="Ej. Ciberseguridad" />
+        </div>
+        <div class="form-field">
+          <label for="new-q-points" class="form-label">Puntaje</label>
+          <input id="new-q-points" type="number" class="form-input font-mono" value="2" min="1" max="20" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-field">
+          <label for="new-q-type" class="form-label">Tipo de reactivo</label>
+          <select id="new-q-type" class="form-select">
+            <option>Opción múltiple</option>
+            <option>Verdadero / Falso</option>
+            <option>Respuesta abierta</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="new-q-difficulty" class="form-label">Dificultad</label>
+          <select id="new-q-difficulty" class="form-select">
+            <option>Básica</option>
+            <option selected>Media</option>
+            <option>Alta</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="dialog-foot">
+      <button type="button" class="btn btn-secondary" data-close-dialog>Cancelar</button>
+      <button type="submit" class="btn btn-primary">Guardar pregunta</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/profesor.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,29 @@
+<header class="app-topbar">
+  <div class="topbar-left">
+    <button
+      type="button"
+      id="mobile-menu-btn"
+      class="mobile-menu-btn"
+      aria-label="Abrir menú lateral"
+      aria-expanded="false"
+      aria-controls="app-sidebar"
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    <nav class="topbar-breadcrumb" aria-label="Ruta actual">
+      <span class="topbar-brand-prefix">SecureExam</span>
+      <span class="topbar-brand-prefix" aria-hidden="true">/</span>
+      <strong>{{ breadcrumb_title }}</strong>
+    </nav>
+  </div>
+
+  <div class="topbar-actions">
+    {% if topbar_cta_href %}
+    <a href="{{ topbar_cta_href }}" class="btn btn-primary btn-sm">{{ topbar_cta_label }}</a>
+    {% endif %}
+  </div>
+</header>

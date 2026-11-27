@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="app-shell">
+  {% include "components/sidebar.html" %}
+  <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+  <div class="app-main-col">
+    {% include "components/topbar.html" %}
+    <main id="main-content" class="app-content">
+      <div class="alert-banner alert-banner--info" role="status" style="margin-bottom:18px;">
+        Interfaz integrada en modo inicial. Las métricas y registros de ejemplo son demostrativos; los módulos académicos se conectarán a PostgreSQL en las siguientes etapas.
+      </div>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+{% endblock %}

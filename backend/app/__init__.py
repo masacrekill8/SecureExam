@@ -26,14 +26,16 @@ def create_app():
     from app import models
     from app.commands import register_commands
     from app.routes.auth import auth_bp
+    from app.routes.dashboard import dashboard_bp
 
     register_commands(app)
 
     app.register_blueprint(auth_bp)
+    app.register_blueprint(dashboard_bp)
 
     @app.get("/login")
     def login_page():
-        return render_template("login.html")
+        return render_template("auth/login.html")
 
     @app.get("/")
     def home():

@@ -1,0 +1,115 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Crear y editar examen — SecureExam{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1 class="page-title">Constructor de exámenes</h1>
+    <p class="page-subtitle">Configura los parámetros de tiempo, reglas de integridad y selecciona reactivos desde tu banco de preguntas.</p>
+  </div>
+  <a href="/profesor/banco-preguntas" class="btn btn-secondary">Ver banco completo</a>
+</section>
+
+<form id="exam-builder-form" class="grid-asym">
+  <div class="form-stack">
+    <section class="surface-card form-stack">
+      <h2 class="surface-card-title">Información general del examen</h2>
+      <div class="form-field">
+        <label for="exam-title-input" class="form-label">Título de la evaluación</label>
+        <input id="exam-title-input" type="text" class="form-input" value="Parcial 2 — Seguridad en Aplicaciones Web" required />
+      </div>
+      <div class="grid-2">
+        <div class="form-field">
+          <label for="exam-group-select" class="form-label">Grupo asignado</label>
+          <select id="exam-group-select" class="form-select">
+            <option>Grupo 4B — Ingeniería en Sistemas</option>
+            <option>Grupo 3A — Ciberseguridad</option>
+            <option>Grupo 2C — Arquitectura Web</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="exam-duration-input" class="form-label">Duración límite (minutos)</label>
+          <input id="exam-duration-input" type="number" class="form-input font-mono" value="45" min="5" max="240" />
+        </div>
+      </div>
+
+      <div>
+        <div class="switch-row">
+          <div>
+            <div style="font-weight:600;font-size:0.9375rem;">Aleatorizar orden de preguntas</div>
+            <div class="form-hint">Cada estudiante recibe una secuencia distinta de reactivos.</div>
+          </div>
+          <label class="switch-control">
+            <input type="checkbox" checked />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+        <div class="switch-row">
+          <div>
+            <div style="font-weight:600;font-size:0.9375rem;">Confirmación obligatoria antes de entregar</div>
+            <div class="form-hint">Muestra resumen de preguntas sin responder previo al envío definitivo.</div>
+          </div>
+          <label class="switch-control">
+            <input type="checkbox" checked />
+            <span class="switch-track"></span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <section class="surface-card form-stack">
+      <div class="surface-card-header" style="margin-bottom:0;">
+        <div>
+          <h2 class="surface-card-title">Alumnos autorizados para presentar</h2>
+          <p class="surface-card-subtitle">Selecciona manualmente qué estudiantes podrán hacer este examen</p>
+        </div>
+        <button type="button" id="builder-sync-group-btn" class="btn btn-sm btn-secondary">Seleccionar grupo elegido</button>
+      </div>
+      <div class="form-field">
+        <label for="builder-student-search" class="form-label">Filtrar alumnos</label>
+        <input id="builder-student-search" type="search" class="form-input" placeholder="Buscar por nombre o matrícula..." />
+      </div>
+      <div id="builder-students-checklist" class="divider-list" style="max-height:260px;overflow-y:auto;"></div>
+    </section>
+
+    <section class="surface-card">
+      <div class="surface-card-header">
+        <div>
+          <h2 class="surface-card-title">Reactivos incluidos en la evaluación</h2>
+          <p class="surface-card-subtitle">Agrega o retira preguntas seleccionadas</p>
+        </div>
+        <button type="button" id="builder-add-sample-btn" class="btn btn-sm btn-secondary">Agregar del banco</button>
+      </div>
+      <div id="builder-questions-list" class="divider-list"></div>
+    </section>
+  </div>
+
+  <aside class="surface-card form-stack">
+    <h2 class="surface-card-title">Resumen de publicación</h2>
+    <div class="divider-list">
+      <div class="divider-row">
+        <span>Total de preguntas</span>
+        <strong id="builder-total-questions" class="font-mono">3</strong>
+      </div>
+      <div class="divider-row">
+        <span>Puntaje acumulado</span>
+        <strong id="builder-total-points" class="font-mono">6 pts</strong>
+      </div>
+      <div class="divider-row">
+        <span>Alumnos habilitados</span>
+        <strong id="builder-total-students" class="font-mono">0</strong>
+      </div>
+      <div class="divider-row">
+        <span>Ventana de acceso</span>
+        <span class="font-mono">Hoy · 19:00–22:00</span>
+      </div>
+    </div>
+    <button type="submit" class="btn btn-primary" style="width:100%;">Programar y publicar</button>
+  </aside>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/profesor.js') }}"></script>
+{% endblock %}

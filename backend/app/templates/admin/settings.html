@@ -1,0 +1,93 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Configuración del sistema — SecureExam{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1 class="page-title">Configuración del sistema</h1>
+    <p class="page-subtitle">Parámetros institucionales de seguridad, vigencia de sesiones Flask y directivas de evaluación.</p>
+  </div>
+</section>
+
+<form id="admin-settings-form" class="grid-asym">
+  <section class="surface-card form-stack">
+    <div class="surface-card-header" style="margin-bottom:4px;">
+      <div>
+        <h2 class="surface-card-title">Políticas de sesión y protección CSRF</h2>
+        <p class="surface-card-subtitle">Controles de integridad aplicados en cada petición autenticada</p>
+      </div>
+    </div>
+
+    <div class="form-field">
+      <label for="setting-inst-name" class="form-label">Nombre de la institución</label>
+      <input id="setting-inst-name" type="text" class="form-input" value="Instituto Tecnológico de Cuautla — TecNM" required />
+    </div>
+
+    <div class="grid-2">
+      <div class="form-field">
+        <label for="setting-session-ttl" class="form-label">Expiración de sesión (minutos)</label>
+        <input id="setting-session-ttl" type="number" class="form-input font-mono" value="45" min="10" max="240" />
+      </div>
+      <div class="form-field">
+        <label for="setting-max-attempts" class="form-label">Límite de intentos fallidos</label>
+        <input id="setting-max-attempts" type="number" class="form-input font-mono" value="5" min="3" max="10" />
+      </div>
+    </div>
+
+    <div>
+      <div class="switch-row">
+        <div>
+          <div style="font-weight:600;font-size:0.9375rem;">Validación estricta X-CSRFToken</div>
+          <div class="form-hint">Exige encabezado CSRF válido en todas las rutas POST, PUT y DELETE.</div>
+        </div>
+        <label class="switch-control">
+          <input type="checkbox" checked />
+          <span class="switch-track"></span>
+        </label>
+      </div>
+
+      <div class="switch-row">
+        <div>
+          <div style="font-weight:600;font-size:0.9375rem;">Cookies de sesión HttpOnly y SameSite=Lax</div>
+          <div class="form-hint">Previene lectura de cookies de sesión desde JavaScript del navegador.</div>
+        </div>
+        <label class="switch-control">
+          <input type="checkbox" checked />
+          <span class="switch-track"></span>
+        </label>
+      </div>
+    </div>
+
+    <div>
+      <button type="submit" class="btn btn-primary">Guardar configuración</button>
+    </div>
+  </section>
+
+  <aside class="surface-card form-stack">
+    <h2 class="surface-card-title">Resumen de cumplimiento técnico</h2>
+    <div class="divider-list">
+      <div class="divider-row">
+        <span>Almacenamiento de tokens</span>
+        <span class="state-text state-text--success">Solo memoria</span>
+      </div>
+      <div class="divider-row">
+        <span>Backend compatible</span>
+        <span class="font-mono">Flask + PostgreSQL</span>
+      </div>
+      <div class="divider-row">
+        <span>Protección de formularios</span>
+        <span class="font-mono">Flask-WTF CSRF</span>
+      </div>
+      <div class="divider-row">
+        <span>Última auditoría</span>
+        <span class="font-mono">2026-11-20</span>
+      </div>
+    </div>
+  </aside>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

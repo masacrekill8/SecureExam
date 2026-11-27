@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Acceso denegado — SecureExam{% endblock %}
+
+{% block body %}
+<main id="main-content" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:32px 20px;">
+  <section class="surface-card" style="max-width:520px;width:100%;text-align:center;padding:40px 32px;">
+    <img src="{{ url_for('static', filename='images/access-denied.svg') }}" alt="" width="180" style="margin:0 auto 20px;display:block;" />
+    <div class="state-text state-text--danger" style="justify-content:center;margin-bottom:8px;">
+      <span>Error 403 · Acceso restringido</span>
+    </div>
+    <h1 class="page-title" style="margin-bottom:10px;">No tienes permisos para ver esta sección</h1>
+    <p style="color:var(--text-secondary);font-size:0.9375rem;margin-bottom:24px;">
+      Tu rol actual no cuenta con autorización para acceder a este módulo. Si consideras que se trata de un error, contacta al administrador académico.
+    </p>
+    <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+      <a href="{{ return_href }}" class="btn btn-primary">Volver a mi panel</a>
+      <a href="/login" class="btn btn-secondary">Cambiar de cuenta</a>
+    </div>
+  </section>
+</main>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Examen entregado — SecureExam{% endblock %}
+
+{% block content %}
+<section class="surface-card" style="max-width:640px;margin:20px auto;text-align:center;padding:40px 32px;">
+  <img src="{{ url_for('static', filename='images/exam-submitted.svg') }}" alt="" width="170" style="margin:0 auto 18px;display:block;" />
+  <div class="state-text state-text--success" style="justify-content:center;margin-bottom:8px;">
+    <span>● Entrega registrada correctamente</span>
+  </div>
+  <h1 class="page-title" style="margin-bottom:10px;">Has completado tu evaluación</h1>
+  <p style="color:var(--text-secondary);margin-bottom:24px;">
+    Tus respuestas quedaron resguardadas para revisión docente. Los reactivos objetivos se ponderarán automáticamente al cerrar la ventana del grupo.
+  </p>
+
+  <div class="divider-list" style="text-align:left;margin-bottom:24px;">
+    <div class="divider-row">
+      <span>Evaluación</span>
+      <strong>Parcial 2 — Seguridad en Aplicaciones Web</strong>
+    </div>
+    <div class="divider-row">
+      <span>Folio de confirmación</span>
+      <span class="font-mono">EXM-2026-9482</span>
+    </div>
+    <div class="divider-row">
+      <span>Estado de entrega</span>
+      <span class="state-text state-text--info">En espera de revisión abierta</span>
+    </div>
+  </div>
+
+  <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+    <a href="/estudiante/historial" class="btn btn-primary">Ver historial y calificaciones</a>
+    <a href="/estudiante" class="btn btn-secondary">Volver a mi panel</a>
+  </div>
+</section>
+{% endblock %}

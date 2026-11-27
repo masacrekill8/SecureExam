@@ -1,0 +1,79 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Roles y permisos — SecureExam{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1 class="page-title">Gestión de roles y matriz de acceso</h1>
+    <p class="page-subtitle">Define las capacidades operativas de cada perfil dentro del sistema de control de acceso basado en roles.</p>
+  </div>
+  <div id="active-permissions-count" class="state-text state-text--violet"></div>
+</section>
+
+<section class="surface-card">
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Capacidad del sistema</th>
+          <th>Administrador</th>
+          <th>Profesor</th>
+          <th>Estudiante</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>
+            <div style="font-weight:600;">Gestión de usuarios y suspensión de cuentas</div>
+            <div class="form-hint">Crear perfiles académicos, reasignar roles y revocar acceso.</div>
+          </td>
+          <td><input type="checkbox" checked data-role-perm="Admin: Usuarios" aria-label="Administrador puede gestionar usuarios" /></td>
+          <td><input type="checkbox" data-role-perm="Profesor: Usuarios" aria-label="Profesor puede gestionar usuarios" /></td>
+          <td><input type="checkbox" disabled aria-label="Estudiante no puede gestionar usuarios" /></td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600;">Creación y edición de exámenes</div>
+            <div class="form-hint">Configurar reactivos, tiempos límite y ventanas de aplicación.</div>
+          </td>
+          <td><input type="checkbox" checked data-role-perm="Admin: Exámenes" aria-label="Administrador puede editar exámenes" /></td>
+          <td><input type="checkbox" checked data-role-perm="Profesor: Exámenes" aria-label="Profesor puede editar exámenes" /></td>
+          <td><input type="checkbox" disabled aria-label="Estudiante no puede editar exámenes" /></td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600;">Administración de banco de preguntas</div>
+            <div class="form-hint">Clasificar reactivos por tema, dificultad y puntaje.</div>
+          </td>
+          <td><input type="checkbox" checked data-role-perm="Admin: Banco" aria-label="Administrador accede al banco" /></td>
+          <td><input type="checkbox" checked data-role-perm="Profesor: Banco" aria-label="Profesor accede al banco" /></td>
+          <td><input type="checkbox" disabled aria-label="Estudiante no accede al banco" /></td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600;">Presentación de evaluaciones cronometradas</div>
+            <div class="form-hint">Ingresar a exámenes asignados, marcar preguntas y entregar respuestas.</div>
+          </td>
+          <td><input type="checkbox" disabled aria-label="Administrador no presenta exámenes" /></td>
+          <td><input type="checkbox" disabled aria-label="Profesor no presenta exámenes" /></td>
+          <td><input type="checkbox" checked data-role-perm="Estudiante: Presentar" aria-label="Estudiante presenta exámenes" /></td>
+        </tr>
+        <tr>
+          <td>
+            <div style="font-weight:600;">Revisión de respuestas abiertas y rúbricas</div>
+            <div class="form-hint">Calificar manualmente preguntas abiertas y emitir retroalimentación.</div>
+          </td>
+          <td><input type="checkbox" checked data-role-perm="Admin: Revisión" aria-label="Administrador revisa respuestas" /></td>
+          <td><input type="checkbox" checked data-role-perm="Profesor: Revisión" aria-label="Profesor revisa respuestas" /></td>
+          <td><input type="checkbox" disabled aria-label="Estudiante no califica respuestas" /></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+{% endblock %}

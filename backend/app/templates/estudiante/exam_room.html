@@ -1,0 +1,165 @@
+{% extends "base.html" %}
+
+{% block title %}Presentando examen — SecureExam{% endblock %}
+
+{% block head_extra %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/exam-room.css') }}" />
+{% endblock %}
+
+{% block body %}
+<div class="exam-shell">
+  <header class="exam-topbar">
+    <div class="exam-title-group">
+      <img src="{{ url_for('static', filename='images/logo-mark.svg') }}" alt="" width="30" height="30" />
+      <h1>{{ exam_title }}</h1>
+    </div>
+
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div id="exam-timer-box" class="exam-timer-box" aria-live="polite" aria-label="Tiempo restante">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span id="exam-timer-display">{{ exam_duration_minutes }}</span>
+      </div>
+      <button type="button" id="open-submit-dialog-btn" class="btn btn-primary btn-sm">
+        Finalizar y entregar
+      </button>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <div id="exam-workspace" class="exam-workspace">
+      <section id="exam-question-stage" class="question-stage" aria-label="Área de pregunta actual">
+        <div class="question-header">
+          <div class="meta-line">
+            <strong id="question-number-label" style="color:var(--text-primary);">Pregunta 1 de 5</strong>
+            <span class="meta-sep">·</span>
+            <span id="question-topic-label">Seguridad Web</span>
+            <span class="meta-sep">·</span>
+            <span id="question-points-label" class="font-mono">20 puntos</span>
+          </div>
+          <button type="button" id="flag-question-btn" class="btn btn-sm btn-secondary">
+            Marcar para revisión
+          </button>
+        </div>
+
+        <h2 id="question-stem-text" class="question-stem"></h2>
+
+        <div id="question-input-container"></div>
+
+        <div class="question-footer">
+          <button type="button" id="prev-question-btn" class="btn btn-secondary">
+            Pregunta anterior
+          </button>
+          <button type="button" id="next-question-btn" class="btn btn-primary">
+            Siguiente pregunta
+          </button>
+        </div>
+      </section>
+
+      <aside class="navigator-panel" aria-label="Navegación de preguntas y supervisión">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <h2 style="font-size:0.9375rem;">Progreso de evaluación</h2>
+          </div>
+          <div id="exam-progress-label" class="form-hint" style="margin-bottom:8px;">0 de 5 respondidas</div>
+          <div class="progress-track">
+            <div id="exam-progress-bar" class="progress-fill" style="width:0%;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="font-size:0.8125rem;font-weight:600;margin-bottom:10px;">Mapa de preguntas</div>
+          <div id="exam-navigator-grid" class="navigator-grid"></div>
+        </div>
+
+        <div class="navigator-legend">
+          <div class="legend-item"><span class="legend-swatch legend-swatch--current"></span><span>Pregunta actual</span></div>
+          <div class="legend-item"><span class="legend-swatch legend-swatch--answered"></span><span>Respondida</span></div>
+          <div class="legend-item"><span class="legend-swatch legend-swatch--flagged"></span><span>Marcada para revisar</span></div>
+        </div>
+
+        <div style="padding-top:12px;border-top:1px solid var(--border-hairline);">
+          <div style="font-size:0.8125rem;font-weight:600;margin-bottom:8px;">Supervisión activa</div>
+          <div class="divider-list" style="font-size:0.8125rem;">
+            <div class="divider-row" style="padding:6px 0;">
+              <span>Inactividad mouse</span>
+              <strong id="proctor-inactivity-countdown" class="font-mono">30s</strong>
+            </div>
+            <div class="divider-row" style="padding:6px 0;">
+              <span>Pestaña activa</span>
+              <span id="proctor-tab-status" class="state-text state-text--success">● Verificada</span>
+            </div>
+            <div class="divider-row" style="padding:6px 0;">
+              <span>Cursor</span>
+              <span id="proctor-mouse-status" class="state-text state-text--success">● Normal</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <section id="exam-cancelled-view" style="max-width:640px;margin:48px auto;padding:0 16px;" hidden aria-live="assertive">
+      <article class="surface-card" style="text-align:center;padding:38px 30px;">
+        <img src="{{ url_for('static', filename='images/access-denied.svg') }}" alt="" width="150" style="margin:0 auto 18px;display:block;" />
+        <div class="state-text state-text--danger" style="justify-content:center;margin-bottom:8px;">
+          <span>▲ Evaluación cancelada automáticamente</span>
+        </div>
+        <h2 id="cancelled-reason-title" class="page-title" style="font-size:1.5rem;margin-bottom:10px;">
+          Examen cancelado por seguridad
+        </h2>
+        <p id="cancelled-reason-detail" style="color:var(--text-secondary);margin-bottom:22px;">
+          Se infringió una regla de integridad durante la evaluación.
+        </p>
+
+        <div class="divider-list" style="text-align:left;margin-bottom:24px;">
+          <div class="divider-row">
+            <span>Evaluación</span>
+            <strong>Parcial 2 — Seguridad en Aplicaciones Web</strong>
+          </div>
+          <div class="divider-row">
+            <span>Hora de cancelación</span>
+            <span id="cancelled-timestamp" class="font-mono">--:--:--</span>
+          </div>
+          <div class="divider-row">
+            <span>Estado del intento</span>
+            <span class="state-text state-text--danger">Anulado por supervisión</span>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:center;gap:12px;flex-wrap:wrap;">
+          <a href="/estudiante" class="btn btn-primary">Volver a mi panel</a>
+          <a href="/estudiante/examen/instrucciones" class="btn btn-secondary">Ver instrucciones</a>
+        </div>
+      </article>
+    </section>
+  </main>
+</div>
+
+<dialog id="submit-exam-dialog" class="app-dialog" aria-labelledby="submit-dialog-title">
+  <div class="dialog-head">
+    <h2 id="submit-dialog-title" style="font-size:1.125rem;">Confirmar entrega definitiva</h2>
+    <button type="button" class="btn btn-sm btn-ghost" data-close-dialog>Cerrar</button>
+  </div>
+  <div class="dialog-body form-stack">
+    <p style="color:var(--text-secondary);">Una vez enviada la evaluación no podrás modificar tus respuestas.</p>
+    <div class="divider-list">
+      <div class="divider-row">
+        <span>Preguntas respondidas</span>
+        <strong id="submit-summary-answered" class="font-mono">0</strong>
+      </div>
+      <div class="divider-row">
+        <span>Preguntas sin responder</span>
+        <strong id="submit-summary-unanswered" class="font-mono">5</strong>
+      </div>
+    </div>
+  </div>
+  <div class="dialog-foot">
+    <button type="button" class="btn btn-secondary" data-close-dialog>Seguir revisando</button>
+    <button type="button" id="confirm-submit-exam-btn" class="btn btn-primary">Confirmar entrega</button>
+  </div>
+</dialog>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/proctoring.js') }}"></script>
+<script src="{{ url_for('static', filename='js/estudiante.js') }}"></script>
+{% endblock %}

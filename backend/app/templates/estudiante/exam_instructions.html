@@ -1,0 +1,100 @@
+{% extends "app_shell.html" %}
+
+{% block title %}Instrucciones del examen — SecureExam{% endblock %}
+
+{% block content %}
+<section class="page-header">
+  <div>
+    <h1 class="page-title">Instrucciones antes de iniciar</h1>
+    <p class="page-subtitle">Lee cuidadosamente las reglas de evaluación antes de activar el temporizador oficial.</p>
+  </div>
+  <a href="/estudiante" class="btn btn-secondary">Volver a mi panel</a>
+</section>
+
+<section class="grid-asym">
+  <article class="surface-card form-stack">
+    <div>
+      <div class="meta-line"><span>{{ exam_meta }}</span></div>
+      <h2 class="surface-card-title" style="font-size:1.25rem;margin-top:6px;">{{ exam_title }}</h2>
+    </div>
+
+    {% if exam_authorized %}
+    <div class="divider-list">
+      <div class="divider-row">
+        <span>Duración máxima continua</span>
+        <strong class="font-mono">{{ exam_duration }}</strong>
+      </div>
+      <div class="divider-row">
+        <span>Total de reactivos</span>
+        <strong class="font-mono">{{ exam_questions_count }}</strong>
+      </div>
+      <div class="divider-row">
+        <span>Navegación entre preguntas</span>
+        <span>Libre (puedes marcar preguntas para revisión)</span>
+      </div>
+      <div class="divider-row">
+        <span>Intentos permitidos</span>
+        <strong class="font-mono">1 intento único</strong>
+      </div>
+      <div class="divider-row">
+        <span>Inactividad de mouse</span>
+        <strong class="state-text state-text--warning">Máx. 30 seg (cancela examen)</strong>
+      </div>
+      <div class="divider-row">
+        <span>Cambio de pestaña / ventana</span>
+        <strong class="state-text state-text--danger">Cancelación inmediata</strong>
+      </div>
+      <div class="divider-row">
+        <span>Movimientos anómalos de mouse</span>
+        <strong class="state-text state-text--danger">Cancelación inmediata</strong>
+      </div>
+    </div>
+
+    <div class="alert-banner alert-banner--info">
+      <span>Al iniciar el examen, el temporizador corre de manera continua. Si recargas la página, tus respuestas guardadas permanecerán disponibles en el navegador hasta completar la entrega.</span>
+    </div>
+
+    <label style="display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:0.9375rem;">
+      <input id="honor-pledge-checkbox" type="checkbox" style="margin-top:4px;width:18px;height:18px;accent-color:var(--blue-600);" />
+      <span>Confirmo que presentaré esta evaluación de forma individual, respetando el código de integridad académica de mi institución.</span>
+    </label>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;">
+      <button type="button" id="start-exam-btn" class="btn btn-primary" data-exam-id="{{ exam_id }}" disabled>
+        Iniciar evaluación segura
+      </button>
+      <a href="/estudiante" class="btn btn-secondary">Cancelar</a>
+    </div>
+    {% else %}
+    <div class="alert-banner alert-banner--error" role="alert">
+      <span>Tu cuenta no tiene autorización docente para presentar esta evaluación. Solicita a tu profesor que te asigne desde el módulo de grupos y asignaciones.</span>
+    </div>
+    <div>
+      <a href="/estudiante" class="btn btn-primary">Volver a mis exámenes disponibles</a>
+    </div>
+    {% endif %}
+  </article>
+
+  <aside class="surface-card form-stack">
+    <h2 class="surface-card-title">Verificación previa</h2>
+    <div class="divider-list">
+      <div class="divider-row">
+        <span>Sesión autenticada</span>
+        <span class="state-text state-text--success">● Activa</span>
+      </div>
+      <div class="divider-row">
+        <span>Canal protegido CSRF</span>
+        <span class="state-text state-text--success">● Verificado</span>
+      </div>
+      <div class="divider-row">
+        <span>Navegador compatible</span>
+        <span class="state-text state-text--success">● Listo</span>
+      </div>
+    </div>
+  </aside>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/estudiante.js') }}"></script>
+{% endblock %}
