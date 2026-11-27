@@ -4,14 +4,38 @@ from datetime import timedelta
 from sqlalchemy.engine import URL
 
 
+
 def build_database_url():
+    # Conexión de producción (Render)
+    database_url = os.getenv("DATABASE_URL")
+
+    if database_url:
+        if database_url.startswith("postgres://"):
+            database_url = database_url.replace(
+                "postgres://",
+                "postgresql+psycopg://",
+                1
+            )
+        elif database_url.startswith("postgresql://"):
+            database_url = database_url.replace(
+                "postgresql://",
+                "postgresql+psycopg://",
+                1
+            )
+
+        return database_url
+
+    # Conexión local (Kali Linux)
     required = [
         "POSTGRES_USER",
         "POSTGRES_PASSWORD",
         "POSTGRES_DB"
     ]
 
-    missing = [key for key in required if not os.getenv(key)]
+    missing = [
+        key for key in required
+        if not os.getenv(key)
+    ]
 
     if missing:
         raise RuntimeError(
@@ -22,8 +46,8 @@ def build_database_url():
         drivername="postgresql+psycopg",
         username=os.environ["POSTGRES_USER"],
         password=os.environ["POSTGRES_PASSWORD"],
-        host="127.0.0.1",
-        port=5432,
+        host=os.getenv("POSTGRES_HOST", "127.0.0.1"),
+        port=int(os.getenv("POSTGRES_PORT", "5432")),
         database=os.environ["POSTGRES_DB"]
     )
 
