@@ -22,3 +22,5 @@ El cliente obtiene `csrf_token` con `GET /api/auth/csrf` y lo envía en `X-CSRFT
 | DELETE `/api/groups/{id}/students/{student_id}` | `students.manage`. Desactiva la inscripción |
 
 Los profesores solo administran grupos propios. Un grupo ajeno y uno inexistente devuelven 404. Los errores de API usan `error`, 401 para sesión ausente, 403 para falta de permisos, 400 con `code: csrf_invalid` para CSRF, 409 para conflictos y 429 con `Retry-After` para el límite de inicio de sesión.
+
+Las altas y los cambios de rol requieren también `roles.manage`. El operador solo puede asignar o gestionar roles cuyos permisos estén incluidos en los suyos. La gestión de cuentas administradoras se reserva al rol administrador. El cambio de rol y la desactivación revocan las sesiones de la cuenta.

@@ -11,6 +11,18 @@ from app.routes.auth import permission_required
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
 
+def _can_manage_role(role):
+    actor_role = g.current_user.role
+    if role.name == "administrador" and actor_role.name != "administrador":
+        return False
+    actor_permissions = {permission.code for permission in actor_role.permissions}
+    return all(permission.code in actor_permissions for permission in role.permissions)
+
+
+def _role_assignment_forbidden():
+    return jsonify(error="No tienes permiso para gestionar este rol."), 403
+
+
 def _user_json(user):
     return {
         "id": user.id,
@@ -98,6 +110,9 @@ def create_user():
     if role is None:
         return jsonify({"error": "El rol seleccionado no existe"}), 400
 
+    if not g.current_user.role.has_permission("roles.manage") or not _can_manage_role(role):
+        return _role_assignment_forbidden()
+
     try:
         user = User(name=name, email=email, role=role, is_active=True)
         user.set_password(password)
@@ -133,6 +148,9 @@ def update_user(user_id):
     if user is None:
         return jsonify({"error": "Usuario no encontrado"}), 404
 
+    if not _can_manage_role(user.role):
+        return _role_assignment_forbidden()
+
     data = request.get_json(silent=True)
 
     if not isinstance(data, dict) or not data:
@@ -156,6 +174,11 @@ def update_user(user_id):
 
         if new_role is None:
             return jsonify({"error": "El rol seleccionado no existe"}), 400
+
+        if new_role.id != user.role_id and (
+            not g.current_user.role.has_permission("roles.manage") or not _can_manage_role(new_role)
+        ):
+            return _role_assignment_forbidden()
 
     if "is_active" in data:
         if not isinstance(data["is_active"], bool):

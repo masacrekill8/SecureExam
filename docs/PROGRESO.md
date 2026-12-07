@@ -16,6 +16,12 @@
 - Siete pruebas de integración pasaron en PostgreSQL 18 aislado, incluidos la revocación tras el cierre de sesión y el acceso tras reactivar una cuenta. Alembic aplicó la migración incremental y `flask db check` no detectó diferencias con los modelos. Ruff pasó.
 - Queda definir la retención de registros de sesiones y probar la política en staging.
 
+## 2026-12-07 — Límites a la administración delegada
+
+- Una prueba con un rol delegado recibió HTTP 201 al intentar asignar el rol administrador. Se corrigió la autorización de altas y ediciones para limitar las operaciones al alcance del operador y exigir `roles.manage` al asignar un rol.
+- Una ejecución intermedia detectó un error de preparación en el test de regresión. Se corrigió y las ocho pruebas pasaron en una base PostgreSQL 18 limpia y en la base actualizada. Ruff y `pip-audit` finalizaron sin hallazgos.
+- La última ejecución de CI de la revisión anterior pasó en GitHub Actions. [Ejecución de la revisión anterior](https://github.com/masacrekill8/SecureExam/actions/runs/47936762511)
+
 ## Pendientes de producto
 
 1. Completar banco de preguntas, exámenes y asignaciones. Conectar los indicadores del panel docente a datos reales.

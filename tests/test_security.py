@@ -200,3 +200,30 @@ def test_account_reactivation_requires_a_new_session(app, account):
         assert write(admin, path, {'is_active': active}, token, method='PATCH').status_code == 200
     assert student.get('/api/auth/me', base_url='https://localhost').status_code == 401
     assert login(student, email).status_code == 200
+
+
+def test_delegated_user_management_cannot_grant_admin_access(app, account):
+    from app.extensions import db
+    from app.models import Permission, Role
+
+    role_name = 'delegado_' + uuid4().hex[:12]
+    with app.app_context():
+        permissions = db.session.scalars(select(Permission).where(Permission.code.in_(
+            ['users.create', 'users.update', 'roles.manage', 'exams.take', 'exams.read', 'results.read']
+        ))).all()
+        db.session.add(Role(name=role_name, permissions=permissions))
+        db.session.commit()
+        admin_role_id = db.session.scalar(select(Role.id).where(Role.name == 'administrador'))
+        student_role_id = db.session.scalar(select(Role.id).where(Role.name == 'estudiante'))
+
+    _, email = account(role_name)
+    administrator, _ = account('administrador')
+    student, _ = account('estudiante')
+    client = app.test_client()
+    token = login(client, email).json['csrf_token']
+    data = {'name': 'Alta de prueba', 'email': f'{uuid4().hex}@example.test', 'password': PASSWORD}
+    assert write(client, '/api/admin/users', {**data, 'role_id': admin_role_id}, token).status_code == 403
+    assert write(client, '/api/admin/users', {**data, 'role_id': student_role_id}, token).status_code == 201
+    assert write(client, f'/api/admin/users/{student}', {'role_id': admin_role_id}, token, method='PATCH').status_code == 403
+    assert write(client, f'/api/admin/users/{administrator}', {'is_active': False}, token, method='PATCH').status_code == 403
+    assert write(client, f'/api/admin/users/{student}', {'name': 'Nombre actualizado'}, token, method='PATCH').status_code == 200
