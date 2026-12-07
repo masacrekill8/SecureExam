@@ -202,7 +202,7 @@
       },
       body: JSON.stringify(payload)
     });
-    if (response.status === 403 && window.SecureExamAuth) {
+    if (window.SecureExamAuth && await window.SecureExamAuth.isCsrfError(response)) {
       token = await window.SecureExamAuth.fetchCsrfToken(true);
       response = await fetch(url, {
         method: 'POST',

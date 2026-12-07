@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
-from app.models import Role, User
+from app.models import Permission, Role, User
 
 
 DEFAULT_ROLES = {
@@ -119,3 +119,180 @@ def create_admin():
 def register_commands(app):
     app.cli.add_command(seed_roles)
     app.cli.add_command(create_admin)
+    app.cli.add_command(seed_permissions)
+
+DEFAULT_PERMISSIONS = {
+    "users.read": (
+        "Consultar usuarios",
+        "Consultar las cuentas registradas",
+        "usuarios",
+    ),
+    "users.create": (
+        "Crear usuarios",
+        "Registrar nuevas cuentas",
+        "usuarios",
+    ),
+    "users.update": (
+        "Modificar usuarios",
+        "Modificar cuentas y estados",
+        "usuarios",
+    ),
+    "groups.read": (
+        "Consultar grupos",
+        "Consultar los grupos asignados al profesor",
+        "grupos",
+    ),
+    "groups.manage": (
+        "Administrar grupos",
+        "Crear, modificar y desactivar grupos",
+        "grupos",
+    ),
+    "students.read": (
+        "Consultar estudiantes",
+        "Consultar estudiantes disponibles para inscripción",
+        "estudiantes",
+    ),
+    "students.manage": (
+        "Administrar estudiantes",
+        "Inscribir y retirar estudiantes de grupos",
+        "estudiantes",
+    ),
+    "roles.read": (
+        "Consultar roles",
+        "Consultar roles y permisos",
+        "roles",
+    ),
+    "roles.manage": (
+        "Administrar roles",
+        "Gestionar asignaciones de permisos",
+        "roles",
+    ),
+    "exams.read": (
+        "Consultar exámenes",
+        "Consultar evaluaciones disponibles",
+        "examenes",
+    ),
+    "exams.create": (
+        "Crear exámenes",
+        "Crear evaluaciones",
+        "examenes",
+    ),
+    "exams.update": (
+        "Modificar exámenes",
+        "Editar evaluaciones",
+        "examenes",
+    ),
+    "exams.take": (
+        "Presentar exámenes",
+        "Responder evaluaciones asignadas",
+        "examenes",
+    ),
+    "questions.read": (
+        "Consultar preguntas",
+        "Consultar el banco de preguntas",
+        "preguntas",
+    ),
+    "questions.manage": (
+        "Administrar preguntas",
+        "Crear y modificar preguntas",
+        "preguntas",
+    ),
+    "responses.grade": (
+        "Calificar respuestas",
+        "Evaluar respuestas de estudiantes",
+        "calificaciones",
+    ),
+    "results.read": (
+        "Consultar resultados",
+        "Consultar resultados según el alcance autorizado",
+        "resultados",
+    ),
+    "settings.manage": (
+        "Administrar configuración",
+        "Modificar parámetros institucionales",
+        "configuracion",
+    ),
+}
+
+
+DEFAULT_ROLE_PERMISSIONS = {
+    "administrador": set(DEFAULT_PERMISSIONS.keys()),
+
+    "profesor": {
+        "exams.read",
+        "exams.create",
+        "exams.update",
+        "questions.read",
+        "questions.manage",
+        "responses.grade",
+        "results.read",
+        "groups.read",
+        "groups.manage",
+        "students.read",
+        "students.manage",
+    },
+
+    "estudiante": {
+        "exams.read",
+        "exams.take",
+        "results.read",
+    },
+}
+
+
+@click.command("seed-permissions")
+@with_appcontext
+def seed_permissions():
+    created = 0
+    assigned = 0
+
+    try:
+        permissions = {}
+
+        for code, data in DEFAULT_PERMISSIONS.items():
+            name, description, module = data
+
+            permission = db.session.execute(
+                select(Permission).where(Permission.code == code)
+            ).scalar_one_or_none()
+
+            if permission is None:
+                permission = Permission(
+                    code=code,
+                    name=name,
+                    description=description,
+                    module=module,
+                )
+                db.session.add(permission)
+                created += 1
+
+            permissions[code] = permission
+
+        db.session.flush()
+
+        for role_name, permission_codes in DEFAULT_ROLE_PERMISSIONS.items():
+            role = db.session.execute(
+                select(Role).where(Role.name == role_name)
+            ).scalar_one_or_none()
+
+            if role is None:
+                raise click.ClickException(
+                    f"No existe el rol requerido: {role_name}"
+                )
+
+            current_codes = {p.code for p in role.permissions}
+
+            for code in permission_codes:
+                if code not in current_codes:
+                    role.permissions.append(permissions[code])
+                    assigned += 1
+
+        db.session.commit()
+
+        click.echo("Catálogo de permisos completado.")
+        click.echo(f"Permisos creados: {created}")
+        click.echo(f"Asignaciones nuevas: {assigned}")
+
+    except Exception:
+        db.session.rollback()
+        raise

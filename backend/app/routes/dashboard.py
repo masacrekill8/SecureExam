@@ -1,9 +1,11 @@
 """Rutas de paneles SecureExam. Solo renderiza vistas; no crea ni modifica datos."""
-from flask import Blueprint, abort, redirect, render_template, session, url_for
+from flask import Blueprint, abort, g, redirect, render_template, url_for
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
-from app.models import User
+from app.models import Permission, Role
 from app.extensions import db
-from app.routes.auth import login_required, role_required
+from app.routes.auth import login_required, permission_required, role_required
 
 dashboard_bp = Blueprint("dashboard", __name__)
 
@@ -33,19 +35,10 @@ def _context(user, role, active_page, breadcrumb, role_home, cta_href=None, cta_
     }
 
 
-def _current_user():
-    user_id = session.get("user_id")
-    user = db.session.get(User, user_id) if user_id is not None else None
-    if user is None or not user.is_active:
-        session.clear()
-        abort(401)
-    return user
-
-
 @dashboard_bp.get("/panel")
 @login_required
 def panel_home():
-    user = _current_user()
+    user = g.current_user
     role = user.role.name
     destinations = {
         "administrador": "dashboard.admin_dashboard",
@@ -59,21 +52,59 @@ def panel_home():
 
 
 @dashboard_bp.get("/admin")
-@login_required
 @role_required("administrador")
 def admin_dashboard():
-    user = _current_user()
+    user = g.current_user
     return render_template(
         "admin/dashboard.html",
-        **_context(user, "administrador", "admin_dashboard", "Resumen general", "/admin")
+        **_context(
+            user,
+            "administrador",
+            "admin_dashboard",
+            "Resumen general",
+            "/admin"
+        )
+    )
+
+
+@dashboard_bp.get("/admin/usuarios")
+@role_required("administrador")
+def admin_users():
+    user = g.current_user
+
+    return render_template(
+        "admin/users.html",
+        **_context(
+            user,
+            "administrador",
+            "admin_users",
+            "Gestión de usuarios",
+            "/admin"
+        )
+    )
+
+
+@dashboard_bp.get("/admin/roles")
+@permission_required("roles.read")
+def admin_roles():
+    user = g.current_user
+    if user.role.name != "administrador":
+        abort(403)
+    roles = db.session.scalars(select(Role).options(selectinload(Role.permissions)).order_by(Role.id)).all()
+    permissions = db.session.scalars(select(Permission).order_by(Permission.module, Permission.code)).all()
+    return render_template(
+        "admin/roles.html",
+        roles=roles,
+        permissions=permissions,
+        assigned={role.id: {permission.id for permission in role.permissions} for role in roles},
+        **_context(user, "administrador", "admin_roles", "Roles y permisos", "/admin"),
     )
 
 
 @dashboard_bp.get("/profesor")
-@login_required
 @role_required("profesor")
 def profesor_dashboard():
-    user = _current_user()
+    user = g.current_user
     return render_template(
         "profesor/dashboard.html",
         **_context(user, "profesor", "profesor_dashboard", "Panel docente", "/profesor",
@@ -82,10 +113,9 @@ def profesor_dashboard():
 
 
 @dashboard_bp.get("/estudiante")
-@login_required
 @role_required("estudiante")
 def estudiante_dashboard():
-    user = _current_user()
+    user = g.current_user
     return render_template(
         "estudiante/dashboard.html",
         **_context(user, "estudiante", "estudiante_dashboard", "Mi portal académico", "/estudiante")

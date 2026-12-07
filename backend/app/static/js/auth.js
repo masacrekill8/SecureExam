@@ -69,7 +69,7 @@
     var token = await fetchCsrfToken(false);
     var response = await sendLoginRequest(email, password, token);
 
-    if (response.status === 403 || response.status === 400) {
+    if (await isCsrfError(response)) {
       token = await fetchCsrfToken(true);
       response = await sendLoginRequest(email, password, token);
     }
@@ -88,7 +88,17 @@
       throw err;
     }
 
+    csrfTokenInMemory = payload.csrf_token || null;
     return payload;
+  }
+
+  async function isCsrfError(response) {
+    if (response.status !== 400) return false;
+    try {
+      return (await response.clone().json()).code === 'csrf_invalid';
+    } catch (_err) {
+      return false;
+    }
   }
 
   async function logout() {
@@ -218,6 +228,7 @@
 
   global.SecureExamAuth = {
     fetchCsrfToken: fetchCsrfToken,
+    isCsrfError: isCsrfError,
     getCurrentUser: getCurrentUser,
     login: login,
     logout: logout,

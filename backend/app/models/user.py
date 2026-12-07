@@ -2,7 +2,7 @@ import re
 from datetime import datetime, timezone
 
 from argon2 import PasswordHasher
-from argon2.exceptions import VerificationError
+from argon2.exceptions import InvalidHashError, VerificationError
 from sqlalchemy.orm import validates
 
 from app.extensions import db
@@ -25,6 +25,13 @@ class User(db.Model):
         db.String(254),
         unique=True,
         nullable=False,
+        index=True
+    )
+
+    student_code = db.Column(
+        db.String(40),
+        unique=True,
+        nullable=True,
         index=True
     )
 
@@ -63,7 +70,7 @@ class User(db.Model):
 
         value = value.strip()
 
-        if not value or len(value) > 120:
+        if not value or len(value) > 120 or "\0" in value:
             raise ValueError("Nombre inválido")
 
         return value
@@ -77,7 +84,7 @@ class User(db.Model):
 
         pattern = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 
-        if len(value) > 254 or not re.match(pattern, value):
+        if len(value) > 254 or "\0" in value or not re.fullmatch(pattern, value):
             raise ValueError("Formato de correo inválido")
 
         return value
@@ -110,7 +117,7 @@ class User(db.Model):
                 self.password_hash,
                 password
             )
-        except VerificationError:
+        except (InvalidHashError, VerificationError):
             return False
 
     def needs_password_rehash(self):

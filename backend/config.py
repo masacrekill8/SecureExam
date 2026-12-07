@@ -70,8 +70,11 @@ class Config:
     SESSION_COOKIE_HTTPONLY = True
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = (
-        os.getenv("COOKIE_SECURE", "false").lower() == "true"
+        os.getenv("RENDER") == "true"
+        or os.getenv("COOKIE_SECURE", "false").lower() == "true"
     )
+    TRUSTED_PROXY_HOPS = max(0, int(os.getenv("TRUSTED_PROXY_HOPS", "0")))
+    MAX_CONTENT_LENGTH = 1024 * 1024
 
     # Duración de sesión
     PERMANENT_SESSION_LIFETIME = timedelta(minutes=30)

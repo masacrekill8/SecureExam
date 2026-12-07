@@ -1,0 +1,44 @@
+name: Pruebas y seguridad
+on:
+  push:
+    branches: [development, "development/**"]
+  pull_request:
+    branches: [development, main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: secureexam_test_ci
+          POSTGRES_HOST_AUTH_METHOD: trust
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d secureexam_test_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      SECUREEXAM_TEST_DATABASE_URL: postgresql+psycopg://postgres@127.0.0.1:5432/secureexam_test_ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - run: python -m pip install -r backend/requirements.txt pytest==9.2.0 pip-audit==2.10.1 ruff==0.17.6
+      - run: python -m pip check
+      - run: ruff check --select F backend database/migrations tests
+      - run: python -m pytest -q
+      - run: pip-audit --disable-pip --no-deps -r backend/requirements.txt
+      - name: Detectar secretos en el historial
+        run: docker run --rm --network none -v "$GITHUB_WORKSPACE:/repo:ro" -w /repo -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo ghcr.io/gitleaks/gitleaks:v8.30.1 git --redact --no-banner .

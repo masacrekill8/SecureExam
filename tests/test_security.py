@@ -1,0 +1,170 @@
+import os
+from uuid import uuid4
+
+import pytest
+from flask_migrate import upgrade
+from sqlalchemy import select
+from sqlalchemy.engine import make_url
+
+PASSWORD = "secureexam-test-password"
+
+
+@pytest.fixture(scope="module")
+def app():
+    database_url = os.getenv("SECUREEXAM_TEST_DATABASE_URL")
+    if not database_url:
+        pytest.skip("Se requiere una base PostgreSQL local y aislada")
+    url = make_url(database_url)
+    host = url.query.get("host", url.host)
+    if (
+        url.get_backend_name() != "postgresql"
+        or not url.database
+        or not url.database.startswith("secureexam_test")
+        or not isinstance(host, str)
+        or not (host in {"localhost", "127.0.0.1", "::1"} or host.startswith("/tmp/"))
+        or set(url.query) - {"host", "port"}
+    ):
+        pytest.fail("Solo se admiten bases secureexam_test* en PostgreSQL local de prueba")
+
+    os.environ.setdefault("SECRET_KEY", uuid4().hex)
+    os.environ["DATABASE_URL"] = database_url
+    from app import create_app
+
+    app = create_app({"TESTING": True, "SESSION_COOKIE_SECURE": True, "TRUSTED_PROXY_HOPS": 0})
+    with app.app_context():
+        upgrade(directory=app.extensions["migrate"].directory)
+    runner = app.test_cli_runner()
+    for command in ("seed-roles", "seed-permissions"):
+        result = runner.invoke(args=[command])
+        assert result.exit_code == 0, result.output
+    return app
+
+
+@pytest.fixture
+def account(app):
+    from app.extensions import db
+    from app.models import Role, User
+
+    def create(role_name):
+        email = f"test-{uuid4().hex}@example.test"
+        with app.app_context():
+            role = db.session.scalar(select(Role).where(Role.name == role_name))
+            user = User(name="Cuenta de prueba", email=email, role=role)
+            user.set_password(PASSWORD)
+            db.session.add(user)
+            db.session.commit()
+            return user.id, email
+
+    return create
+
+
+def csrf(client):
+    return client.get("/api/auth/csrf", base_url="https://localhost").json["csrf_token"]
+
+
+def write(client, path, payload, token, method="POST", **options):
+    return client.open(
+        path,
+        method=method,
+        json=payload,
+        base_url="https://localhost",
+        headers={"X-CSRFToken": token, "Referer": "https://localhost/login"},
+        **options,
+    )
+
+
+def login(client, email, **options):
+    return write(client, "/api/auth/login", {"email": email, "password": PASSWORD}, csrf(client), **options)
+
+
+def test_auth_csrf_headers_and_session(app, account):
+    _, email = account("estudiante")
+    client = app.test_client()
+    rejected = write(client, "/api/auth/login", {"email": email, "password": PASSWORD}, "invalid")
+    assert rejected.status_code == 400
+    assert rejected.json["code"] == "csrf_invalid"
+    original = csrf(client)
+    result = write(client, "/api/auth/login", {"email": email, "password": PASSWORD}, original)
+    assert result.status_code == 200
+    assert result.json["csrf_token"] != original
+    assert "frame-ancestors 'none'" in result.headers["Content-Security-Policy"]
+    assert result.headers["Cache-Control"] == "no-store"
+    assert "Strict-Transport-Security" in result.headers
+    cookie = result.headers["Set-Cookie"]
+    assert all(attribute in cookie for attribute in ("Secure", "HttpOnly", "SameSite=Lax"))
+    assert client.get("/api/admin/users", base_url="https://localhost").status_code == 403
+    assert write(client, "/api/auth/logout", {}, result.json["csrf_token"]).status_code == 200
+    assert client.get("/api/auth/me", base_url="https://localhost").status_code == 401
+
+
+def test_rate_limit_cannot_be_bypassed_with_new_sessions(app, account, monkeypatch):
+    import app.login_security as security
+
+    _, email = account("estudiante")
+    monkeypatch.setattr(security, "time", lambda: 1801)
+    origin = {"REMOTE_ADDR": "192.0.2.81"}
+    for _ in range(8):
+        client = app.test_client()
+        result = write(
+            client, "/api/auth/login", {"email": email, "password": "incorrecta"},
+            csrf(client), environ_overrides=origin,
+        )
+        assert result.status_code == 401
+
+    blocked = login(app.test_client(), email, environ_overrides=origin)
+    assert blocked.status_code == 429
+    assert blocked.headers["Retry-After"] == "899"
+    monkeypatch.setattr(security, "time", lambda: 2700)
+    assert login(app.test_client(), email, environ_overrides=origin).status_code == 200
+
+
+def test_teacher_group_crud_and_isolation(app, account):
+    _, owner = account("profesor")
+    _, other = account("profesor")
+    student_id, student_email = account("estudiante")
+    teacher = app.test_client()
+    outsider = app.test_client()
+    student = app.test_client()
+    token = login(teacher, owner).json["csrf_token"]
+    other_token = login(outsider, other).json["csrf_token"]
+    assert login(student, student_email).status_code == 200
+    assert teacher.get('/api/students', base_url='https://localhost').json['students'] == []
+    matches = teacher.get('/api/students', query_string={'q': student_email}, base_url='https://localhost')
+    assert [item['id'] for item in matches.json['students']] == [student_id]
+
+    created = write(teacher, "/api/groups", {"name": "Prueba", "code": uuid4().hex[:20]}, token)
+    assert created.status_code == 201
+    path = f"/api/groups/{created.json['group']['id']}"
+    assert outsider.get(path, base_url="https://localhost").status_code == 404
+    assert write(outsider, path, {"name": "Cambio"}, other_token, method="PATCH").status_code == 404
+    assert student.get(path, base_url="https://localhost").status_code == 403
+    assert write(teacher, path, {"name": "Actualizado"}, token, method="PATCH").status_code == 200
+    assert write(teacher, path + "/students", {"student_id": student_id}, token).status_code == 201
+    assert teacher.get(path, base_url="https://localhost").json["group"]["students"][0]["id"] == student_id
+    assert write(teacher, f"{path}/students/{student_id}", {}, token, method="DELETE").status_code == 200
+    assert teacher.get(path, base_url="https://localhost").json["group"]["students"] == []
+
+
+def test_invalid_admin_inputs_return_client_error(app, account):
+    _, admin = account("administrador")
+    client = app.test_client()
+    token = login(client, admin).json["csrf_token"]
+    roles = client.get("/api/admin/roles", base_url="https://localhost").json["roles"]
+    result = write(client, "/api/admin/users", {
+        "name": ["inválido"], "email": "student@example.test",
+        "password": PASSWORD, "role_id": roles[0]["id"],
+    }, token)
+    assert result.status_code == 400
+
+
+def test_role_matrix_displays_catalog_only_to_admins(app, account):
+    _, admin = account('administrador')
+    _, teacher = account('profesor')
+    admin_client = app.test_client()
+    teacher_client = app.test_client()
+    assert login(admin_client, admin).status_code == 200
+    assert login(teacher_client, teacher).status_code == 200
+    page = admin_client.get('/admin/roles', base_url='https://localhost')
+    assert page.status_code == 200
+    assert b'groups.manage' in page.data
+    assert teacher_client.get('/admin/roles', base_url='https://localhost').status_code == 403
