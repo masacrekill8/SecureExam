@@ -20,7 +20,7 @@
 
 - Una prueba con un rol delegado recibió HTTP 201 al intentar asignar el rol administrador. Se corrigió la autorización de altas y ediciones para limitar las operaciones al alcance del operador y exigir `roles.manage` al asignar un rol.
 - Una ejecución intermedia detectó un error de preparación en el test de regresión. Se corrigió y las ocho pruebas pasaron en una base PostgreSQL 18 limpia y en la base actualizada. Ruff y `pip-audit` finalizaron sin hallazgos.
-- La última ejecución de CI de la revisión anterior pasó en GitHub Actions. [Ejecución de la revisión anterior](https://github.com/masacrekill8/SecureExam/actions/runs/47936762511)
+- GitHub Actions verificó la revisión publicada `535ef0f` con PostgreSQL 17, pytest, Ruff, auditoría de dependencias y detección de secretos. [Ejecución de CI](https://github.com/masacrekill8/SecureExam/actions/runs/47937474293)
 
 ## Pendientes de producto
 
