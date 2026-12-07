@@ -172,3 +172,31 @@ def test_role_matrix_displays_catalog_only_to_admins(app, account):
     assert page.status_code == 200
     assert b'groups.manage' in page.data
     assert teacher_client.get('/admin/roles', base_url='https://localhost').status_code == 403
+
+
+def test_logout_revokes_only_the_current_session(app, account):
+    _, email = account('estudiante')
+    client = app.test_client()
+    second_device = app.test_client()
+    signed_in = login(client, email)
+    assert login(second_device, email).status_code == 200
+    cookie_name = app.config['SESSION_COOKIE_NAME']
+    saved = client.get_cookie(cookie_name, domain='localhost')
+    assert write(client, '/api/auth/logout', {}, signed_in.json['csrf_token']).status_code == 200
+    client.set_cookie(cookie_name, saved.value, domain='localhost', secure=True)
+    assert client.get('/api/auth/me', base_url='https://localhost').status_code == 401
+    assert second_device.get('/api/auth/me', base_url='https://localhost').status_code == 200
+
+
+def test_account_reactivation_requires_a_new_session(app, account):
+    student_id, email = account('estudiante')
+    _, admin_email = account('administrador')
+    student = app.test_client()
+    admin = app.test_client()
+    assert login(student, email).status_code == 200
+    token = login(admin, admin_email).json['csrf_token']
+    path = f'/api/admin/users/{student_id}'
+    for active in (False, True):
+        assert write(admin, path, {'is_active': active}, token, method='PATCH').status_code == 200
+    assert student.get('/api/auth/me', base_url='https://localhost').status_code == 401
+    assert login(student, email).status_code == 200

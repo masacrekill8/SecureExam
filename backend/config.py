@@ -79,6 +79,7 @@ class Config:
 
     # Duración de sesión
     PERMANENT_SESSION_LIFETIME = timedelta(minutes=30)
+    SESSION_REFRESH_EACH_REQUEST = False
 
     # Protección CSRF
     WTF_CSRF_ENABLED = True

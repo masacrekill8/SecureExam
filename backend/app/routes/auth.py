@@ -1,4 +1,6 @@
+from datetime import datetime, timezone
 from functools import wraps
+from hashlib import sha256
 from secrets import token_urlsafe
 
 from flask import (
@@ -14,7 +16,7 @@ from sqlalchemy import select
 
 from app.extensions import db
 from app.login_security import consume_login_attempt
-from app.models import User
+from app.models import AuthSession, User
 
 
 auth_bp = Blueprint(
@@ -29,23 +31,30 @@ _unavailable_account.set_password(token_urlsafe(32))
 def login_required(view):
     @wraps(view)
     def wrapped(*args, **kwargs):
-        user_id = session.get("user_id")
-
-        if user_id is None:
+        token = session.get("auth_token")
+        if not token:
             return jsonify({
                 "error": "Autenticación requerida."
             }), 401
 
-        user = db.session.get(User, user_id)
-
-        if user is None or not user.is_active:
+        result = db.session.execute(
+            select(User, AuthSession)
+            .join(AuthSession, AuthSession.user_id == User.id)
+            .where(
+                AuthSession.token_hash == sha256(token.encode()).hexdigest(),
+                AuthSession.revoked_at.is_(None),
+                AuthSession.expires_at > datetime.now(timezone.utc),
+                User.is_active.is_(True),
+            )
+        ).one_or_none()
+        if result is None:
             session.clear()
 
             return jsonify({
                 "error": "Sesión no válida."
             }), 401
 
-        g.current_user = user
+        g.current_user, g.auth_session = result
 
         return view(*args, **kwargs)
 
@@ -139,10 +148,28 @@ def login():
             "error": "Correo o contraseña incorrectos."
         }), 401
 
-    # Limpiar la sesión anterior antes de autenticar.
+    # Sincroniza la emisión de sesiones con cambios administrativos de acceso.
+    verified_hash = user.password_hash
+    db.session.refresh(user, with_for_update=True)
+    if not user.is_active or user.password_hash != verified_hash:
+        return jsonify(error="Correo o contraseña incorrectos."), 401
+
+    now = datetime.now(timezone.utc)
+    previous_token = session.get("auth_token")
+    if previous_token:
+        previous = db.session.get(AuthSession, sha256(previous_token.encode()).hexdigest())
+        if previous is not None and previous.revoked_at is None:
+            previous.revoked_at = now
+
+    token = token_urlsafe(32)
+    db.session.add(AuthSession(
+        token_hash=sha256(token.encode()).hexdigest(), user_id=user.id,
+        expires_at=now + current_app.permanent_session_lifetime,
+    ))
+    db.session.commit()
     session.clear()
 
-    session["user_id"] = user.id
+    session["auth_token"] = token
     session.permanent = True
     current_app.logger.info('auth.login_succeeded user_id=%d', user.id)
 
@@ -161,6 +188,8 @@ def login():
 @auth_bp.post("/logout")
 @login_required
 def logout():
+    g.auth_session.revoked_at = datetime.now(timezone.utc)
+    db.session.commit()
     current_app.logger.info('auth.logout user_id=%d', g.current_user.id)
     session.clear()
 

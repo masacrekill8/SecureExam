@@ -1,10 +1,12 @@
 """API administrativa de SecureExam."""
+from datetime import datetime, timezone
+
 from flask import Blueprint, current_app, g, jsonify, request
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
-from app.models import Role, User
+from app.models import AuthSession, Role, User
 from app.routes.auth import permission_required
 admin_bp = Blueprint("admin", __name__, url_prefix="/api/admin")
 
@@ -126,7 +128,7 @@ def update_user(user_id):
     if not g.current_user.is_active or not g.current_user.role.has_permission("users.update"):
         return jsonify({"error": "No tienes permiso para realizar esta acción."}), 403
 
-    user = db.session.get(User, user_id)
+    user = db.session.get(User, user_id, with_for_update=True)
 
     if user is None:
         return jsonify({"error": "Usuario no encontrado"}), 404
@@ -190,6 +192,13 @@ def update_user(user_id):
 
         if "email" in data:
             user.email = data["email"]
+
+        if new_role.id != user.role_id or new_active != user.is_active:
+            db.session.execute(
+                update(AuthSession)
+                .where(AuthSession.user_id == user.id, AuthSession.revoked_at.is_(None))
+                .values(revoked_at=datetime.now(timezone.utc))
+            )
 
         user.role = new_role
         user.is_active = new_active

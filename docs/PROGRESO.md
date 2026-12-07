@@ -9,6 +9,13 @@
 - Se prepararon documentación, CI y un Blueprint para staging con despliegue automático desactivado. El Blueprint pasó el esquema JSON público. La ejecución en GitHub Actions y el comportamiento del proxy en Render están pendientes de verificación.
 - PostgreSQL 18 aislado verificó la creación desde cero y la actualización desde la primera migración. El registro centinela se conservó y `flask db check` no encontró operaciones nuevas. CI está configurada con PostgreSQL 17, la versión de Compose.
 
+## 2026-12-07 — Revocación de sesiones
+
+- El cierre de sesión revoca su identificador en PostgreSQL. La desactivación y los cambios de rol revocan todas las sesiones de la cuenta. Reactivar una cuenta requiere iniciar sesión de nuevo.
+- Las sesiones autenticadas vencen a los 30 minutos desde su emisión. Al aplicar esta versión, las cookies antiguas deberán autenticarse de nuevo. PostgreSQL guarda únicamente la huella del identificador.
+- Siete pruebas de integración pasaron en PostgreSQL 18 aislado, incluidos la revocación tras el cierre de sesión y el acceso tras reactivar una cuenta. Alembic aplicó la migración incremental y `flask db check` no detectó diferencias con los modelos. Ruff pasó.
+- Queda definir la retención de registros de sesiones y probar la política en staging.
+
 ## Pendientes de producto
 
 1. Completar banco de preguntas, exámenes y asignaciones. Conectar los indicadores del panel docente a datos reales.
