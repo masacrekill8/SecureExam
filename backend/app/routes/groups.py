@@ -221,11 +221,17 @@ def update_group(group_id):
 
 
 @groups_bp.get("/students")
+@groups_bp.post("/students/search")
 @permission_required("students.read")
 def list_students():
-    search = request.args.get("q", "").strip()
+    if request.method == "POST":
+        data = request.get_json(silent=True)
+        search = data.get("q") if isinstance(data, dict) else None
+    else:
+        search = request.args.get("q", "")
     if not valid_text(search, 254, allow_blank=True):
         return jsonify({"error": "Búsqueda inválida."}), 400
+    search = search.strip()
     if not is_admin() and len(search) < 3:
         return jsonify(students=[]), 200
 

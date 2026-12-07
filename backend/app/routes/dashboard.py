@@ -112,6 +112,22 @@ def profesor_dashboard():
     )
 
 
+@dashboard_bp.get("/profesor/grupos")
+@permission_required("groups.read")
+def profesor_groups():
+    user = g.current_user
+    role = user.role
+    if role.name != "profesor":
+        abort(403)
+    return render_template(
+        "profesor/group_directory.html",
+        can_manage=role.has_permission("groups.manage"),
+        can_search=role.has_permission("students.read"),
+        can_enroll=role.has_permission("students.manage"),
+        **_context(user, "profesor", "profesor_groups", "Mis grupos", "/profesor"),
+    )
+
+
 @dashboard_bp.get("/estudiante")
 @role_required("estudiante")
 def estudiante_dashboard():

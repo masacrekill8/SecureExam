@@ -1,0 +1,68 @@
+{% extends "app_shell.html" %}
+{% block title %}Mis grupos — SecureExam{% endblock %}
+
+{% block content %}
+<section id="group-directory" class="form-stack">
+  <header class="page-header">
+    <h1 class="page-title">Mis grupos</h1>
+    {% if can_manage %}
+    <button id="group-new" type="button" class="btn btn-primary">Crear grupo</button>
+    {% endif %}
+  </header>
+  <p id="group-status" class="form-hint" role="status" aria-atomic="true">Cargando grupos…</p>
+
+  <section class="surface-card form-stack" aria-label="Grupos del profesor">
+    <div class="form-field">
+      <label for="group-selection" class="form-label">Grupo</label>
+      <select id="group-selection" class="form-select" disabled></select>
+    </div>
+
+    <form id="group-form" class="form-stack" hidden>
+      <fieldset id="group-fields" class="form-stack" {% if not can_manage %}disabled{% endif %}>
+        <legend id="group-form-title">Datos del grupo</legend>
+        <div class="grid-2">
+          <div class="form-field">
+            <label for="group-name" class="form-label">Nombre</label>
+            <input id="group-name" name="name" class="form-input" required maxlength="120">
+          </div>
+          <div class="form-field">
+            <label for="group-code" class="form-label">Código</label>
+            <input id="group-code" name="code" class="form-input" required maxlength="30">
+          </div>
+          <div class="form-field">
+            <label for="group-subject" class="form-label">Asignatura</label>
+            <input id="group-subject" name="subject" class="form-input" maxlength="120">
+          </div>
+          <label id="group-active-label">
+            <input id="group-active" name="is_active" type="checkbox" checked> Grupo activo
+          </label>
+        </div>
+        {% if can_manage %}
+        <button type="submit" class="btn btn-primary">Guardar grupo</button>
+        {% endif %}
+      </fieldset>
+    </form>
+  </section>
+
+  <section id="group-members" class="surface-card form-stack" aria-labelledby="group-members-title" hidden>
+    <h2 id="group-members-title" class="surface-card-title">Estudiantes inscritos</h2>
+    <p id="group-members-empty" hidden>Este grupo aún no tiene estudiantes inscritos.</p>
+    <ul id="group-member-list" class="divider-list" data-can-enroll="{{ 'true' if can_enroll else 'false' }}"></ul>
+    {% if can_search and can_enroll %}
+    <form id="group-student-search" class="form-stack" hidden>
+      <div class="form-field">
+        <label for="group-search-query" class="form-label">Buscar estudiante para inscribir</label>
+        <input id="group-search-query" name="q" type="search" class="form-input" required minlength="3" maxlength="254" aria-describedby="group-search-help">
+        <span id="group-search-help" class="form-hint">Escribe al menos tres caracteres del nombre, correo o matrícula.</span>
+      </div>
+      <button type="submit" class="btn btn-secondary">Buscar</button>
+    </form>
+    <ul id="group-search-results" class="divider-list" aria-label="Resultados de búsqueda"></ul>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/group_directory.js') }}"></script>
+{% endblock %}

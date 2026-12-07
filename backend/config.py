@@ -65,6 +65,7 @@ class Config:
 
     SQLALCHEMY_DATABASE_URI = build_database_url()
     SQLALCHEMY_TRACK_MODIFICATIONS = False
+    SQLALCHEMY_ENGINE_OPTIONS = {"hide_parameters": True}
 
     # Seguridad de cookies de sesión
     SESSION_COOKIE_HTTPONLY = True

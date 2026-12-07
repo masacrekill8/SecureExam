@@ -17,6 +17,7 @@ El cliente obtiene `csrf_token` con `GET /api/auth/csrf` y lo envía en `X-CSRFT
 | GET, POST `/api/groups` | `groups.read` o `groups.manage`. Alta con `name`, `code` y `subject` opcional. Un administrador aporta `teacher_id` |
 | GET, PATCH `/api/groups/{id}` | `groups.read` o `groups.manage`. El detalle incluye miembros activos. La edición admite `name`, `code`, `subject` e `is_active` |
 | GET `/api/students?q=...` | `students.read`. El profesor debe buscar por al menos tres caracteres |
+| POST `/api/students/search` | `students.read`. Recibe `q` en JSON para mantener el criterio de búsqueda fuera de la URL |
 | POST `/api/groups/{id}/students` | `students.manage`. Recibe `student_id` |
 | DELETE `/api/groups/{id}/students/{student_id}` | `students.manage`. Desactiva la inscripción |
 

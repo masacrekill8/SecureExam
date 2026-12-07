@@ -9,7 +9,9 @@ services:
     plan: 0.5c-512mb
     autoDeployTrigger: "off"
     buildCommand: python -m pip install -r backend/requirements.txt
-    startCommand: gunicorn --chdir backend --bind 0.0.0.0:$PORT --workers 2 run:app
+    startCommand: >-
+      gunicorn --chdir backend --bind 0.0.0.0:$PORT --workers 2
+      --access-logformat '%(m)s %(U)s %(s)s %(D)s' run:app
     healthCheckPath: /health
     envVars:
       - key: PYTHON_VERSION

@@ -128,8 +128,12 @@ def test_teacher_group_crud_and_isolation(app, account):
     token = login(teacher, owner).json["csrf_token"]
     other_token = login(outsider, other).json["csrf_token"]
     assert login(student, student_email).status_code == 200
+    page = teacher.get('/profesor/grupos', base_url='https://localhost')
+    assert page.status_code == 200
+    assert b'group_directory.js' in page.data
+    assert student.get('/profesor/grupos', base_url='https://localhost').status_code == 403
     assert teacher.get('/api/students', base_url='https://localhost').json['students'] == []
-    matches = teacher.get('/api/students', query_string={'q': student_email}, base_url='https://localhost')
+    matches = write(teacher, '/api/students/search', {'q': student_email}, token)
     assert [item['id'] for item in matches.json['students']] == [student_id]
 
     created = write(teacher, "/api/groups", {"name": "Prueba", "code": uuid4().hex[:20]}, token)
