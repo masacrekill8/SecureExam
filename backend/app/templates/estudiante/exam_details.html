@@ -1,0 +1,16 @@
+{% extends "app_shell.html" %}
+{% block title %}Instrucciones — SecureExam{% endblock %}
+{% block content %}
+<header class="page-header"><h1 class="page-title">{{ exam.title }}</h1></header>
+<section class="surface-card form-stack">
+  {% if exam.description %}<p>{{ exam.description }}</p>{% endif %}
+  <p>Duración prevista: {{ exam.duration_minutes }} minutos.</p>
+  {% if exam.starts_at %}<p>Apertura: {{ exam.starts_at.strftime('%d/%m/%Y %H:%M %Z') }}</p>{% endif %}
+  {% if exam.ends_at %}<p>Cierre: {{ exam.ends_at.strftime('%d/%m/%Y %H:%M %Z') }}</p>{% endif %}
+  {% if exam.instructions %}
+  <h2 class="surface-card-title">Instrucciones</h2>
+  <p>{{ exam.instructions }}</p>
+  {% endif %}
+  <a class="btn btn-secondary" href="{{ url_for('dashboard.estudiante_dashboard') }}">Volver a mis exámenes</a>
+</section>
+{% endblock %}

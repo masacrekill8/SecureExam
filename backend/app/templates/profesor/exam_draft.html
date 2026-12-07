@@ -1,0 +1,20 @@
+{% extends "app_shell.html" %}
+{% block title %}Crear examen — SecureExam{% endblock %}
+{% block content %}
+<header class="page-header"><h1 class="page-title">Crear borrador de examen</h1></header>
+<form class="surface-card form-stack" method="post" action="{{ url_for('dashboard.profesor_create_exam') }}">
+  {{ form.hidden_tag() }}
+  {% for field, class_name, constraints in [
+    (form.title, 'form-input', {'maxlength': 180, 'required': true}),
+    (form.description, 'form-input', {'maxlength': 4000, 'rows': 4}),
+    (form.duration, 'form-input', {'min': 1, 'max': 1440, 'required': true})
+  ] %}
+  <div class="form-field">
+    {{ field.label(class_='form-label') }}
+    {{ field(class_=class_name, **constraints) }}
+    {% for error in field.errors %}<p class="form-hint" role="alert">{{ error }}</p>{% endfor %}
+  </div>
+  {% endfor %}
+  <button class="btn btn-primary" type="submit">Guardar borrador</button>
+</form>
+{% endblock %}

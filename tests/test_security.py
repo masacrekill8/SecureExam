@@ -168,6 +168,10 @@ def test_role_matrix_displays_catalog_only_to_admins(app, account):
     teacher_client = app.test_client()
     assert login(admin_client, admin).status_code == 200
     assert login(teacher_client, teacher).status_code == 200
+    dashboard = admin_client.get('/admin', base_url='https://localhost')
+    assert dashboard.status_code == 200
+    assert b'Cuentas activas' in dashboard.data
+    assert teacher_client.get('/admin', base_url='https://localhost').status_code == 403
     page = admin_client.get('/admin/roles', base_url='https://localhost')
     assert page.status_code == 200
     assert b'groups.manage' in page.data
@@ -227,3 +231,96 @@ def test_delegated_user_management_cannot_grant_admin_access(app, account):
     assert write(client, f'/api/admin/users/{student}', {'role_id': admin_role_id}, token, method='PATCH').status_code == 403
     assert write(client, f'/api/admin/users/{administrator}', {'is_active': False}, token, method='PATCH').status_code == 403
     assert write(client, f'/api/admin/users/{student}', {'name': 'Nombre actualizado'}, token, method='PATCH').status_code == 200
+
+
+def test_teacher_draft_form_persists_and_renders_only_own_exams(app, account):
+    from app.extensions import db
+    from app.models import Exam
+
+    teacher_id, email = account('profesor')
+    _, other_email = account('profesor')
+    _, student_email = account('estudiante')
+    teacher, outsider, student = (app.test_client() for _ in range(3))
+    for client, identity in ((teacher, email), (outsider, other_email), (student, student_email)):
+        assert login(client, identity).status_code == 200
+
+    path = '/profesor/examenes/nuevo'
+    base = 'https://localhost'
+    title = f'Borrador <b>{uuid4().hex}</b>'
+    assert student.get(path, base_url=base).status_code == 403
+    page = teacher.get(path, base_url=base)
+    assert page.status_code == 200
+    assert b'name="csrf_token"' in page.data
+    payload = {'title': title, 'description': 'Descripción de prueba', 'duration': '0'}
+    assert teacher.post(path, data=payload, base_url=base).status_code == 400
+    payload['csrf_token'] = csrf(teacher)
+    options = {'base_url': base, 'headers': {'Referer': base + path}}
+    assert teacher.post(path, data=payload, **options).status_code == 422
+    payload['duration'] = '35'
+    result = teacher.post(path, data=payload, follow_redirects=True, **options)
+    assert result.status_code == 200
+    assert result.history[0].status_code == 303
+    assert b'&lt;b&gt;' in result.data
+    assert title.encode() not in outsider.get('/profesor', base_url=base).data
+    with app.app_context():
+        exam = db.session.scalar(select(Exam).where(Exam.title == title))
+        assert (exam.teacher_id, exam.status, exam.duration_minutes) == (teacher_id, 'draft', 35)
+    assert teacher.get('/profesor/banco-preguntas', base_url=base).status_code == 200
+    assert teacher.get('/profesor/revision', base_url=base).status_code == 200
+
+
+def test_student_pages_render_only_owned_results_and_valid_assignments(app, account):
+    from datetime import datetime, timedelta, timezone
+
+    from app.extensions import db
+    from app.models import Exam, ExamAssignment, ExamAttempt, Group, GroupMembership
+
+    teacher, _ = account('profesor')
+    foreign_teacher, _ = account('profesor')
+    student, email = account('estudiante')
+    outsider, outsider_email = account('estudiante')
+    now = datetime.now(timezone.utc)
+    titles = {key: f'{key}-{uuid4().hex}' for key in ('direct', 'group', 'foreign', 'expired', 'draft')}
+    with app.app_context():
+        group = Group(name='Grupo de prueba', code=uuid4().hex[:12], teacher_id=teacher)
+        db.session.add(group)
+        db.session.flush()
+        db.session.add(GroupMembership(group_id=group.id, student_id=student))
+        exams = {
+            key: Exam(
+                title=title, teacher_id=foreign_teacher if key == 'foreign' else teacher,
+                status='draft' if key == 'draft' else 'published',
+                ends_at=now - timedelta(hours=1) if key == 'expired' else None,
+            )
+            for key, title in titles.items()
+        }
+        for key, exam in exams.items():
+            target = {'group_id': group.id} if key in {'group', 'foreign'} else {'student_id': student}
+            exam.assignments.append(ExamAssignment(**target))
+            db.session.add(exam)
+        db.session.flush()
+        ids = {key: exam.id for key, exam in exams.items()}
+        db.session.add(ExamAttempt(
+            exam_id=ids['expired'], student_id=student, deadline_at=now, submitted_at=now,
+            graded_at=now, total_score=9, feedback='Resultado privado de prueba',
+        ))
+        db.session.commit()
+
+    client, other = app.test_client(), app.test_client()
+    assert login(client, email).status_code == 200
+    assert login(other, outsider_email).status_code == 200
+    base = 'https://localhost'
+    dashboard = client.get('/estudiante', base_url=base)
+    assert dashboard.status_code == 200
+    for key in ('direct', 'group'):
+        assert titles[key].encode() in dashboard.data
+        path = f'/estudiante/examenes/{ids[key]}/instrucciones'
+        assert client.get(path, base_url=base).status_code == 200
+        assert other.get(path, base_url=base).status_code == 404
+    for key in ('foreign', 'expired', 'draft'):
+        assert titles[key].encode() not in dashboard.data
+        assert client.get(f'/estudiante/examenes/{ids[key]}/instrucciones', base_url=base).status_code == 404
+    history = client.get('/estudiante/historial', base_url=base)
+    assert history.status_code == 200
+    assert b'Resultado privado de prueba' in history.data
+    assert b'Resultado privado de prueba' not in other.get('/estudiante/historial', base_url=base).data

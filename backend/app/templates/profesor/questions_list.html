@@ -1,0 +1,14 @@
+{% extends "app_shell.html" %}
+{% block title %}Banco de preguntas — SecureExam{% endblock %}
+{% block content %}
+<header class="page-header"><h1 class="page-title">Banco de preguntas</h1></header>
+<section class="surface-card">
+  <ul class="divider-list">
+    {% for question in questions %}
+    <li class="divider-row"><span>{{ question.prompt }}</span><span>{{ question.points }} pts</span></li>
+    {% else %}
+    <li>Sin preguntas registradas.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}

@@ -1,118 +1,16 @@
 {% extends "app_shell.html" %}
-
-{% block title %}Panel de Administración — SecureExam{% endblock %}
-
+{% block title %}Administración — SecureExam{% endblock %}
 {% block content %}
 <section class="page-header">
-  <div>
-    <h1 class="page-title">Panel de administración institucional</h1>
-    <p class="page-subtitle">Supervisión general de evaluaciones activas, cuentas docentes y estudiantiles, y actividad de seguridad.</p>
-  </div>
-  <a href="/admin/usuarios" class="btn btn-primary">Gestionar usuarios</a>
+  <h1 class="page-title">Panel de administración institucional</h1>
+  <a href="{{ url_for('dashboard.admin_users') }}" class="btn btn-primary">Gestionar usuarios</a>
 </section>
-
-<section class="grid-4" aria-label="Indicadores generales">
+<section class="grid-4" aria-label="Indicadores institucionales">
+  {% for label, value in metrics %}
   <article class="kpi-card">
-    <div class="kpi-label">Estudiantes activos</div>
-    <div class="kpi-value">1,428</div>
-    <div class="kpi-meta"><span class="state-text state-text--success">+6.4%</span><span>respecto al ciclo anterior</span></div>
+    <h2 class="kpi-label">{{ label }}</h2>
+    <div class="kpi-value">{{ value }}</div>
   </article>
-  <article class="kpi-card">
-    <div class="kpi-label">Profesores verificados</div>
-    <div class="kpi-value">86</div>
-    <div class="kpi-meta"><span class="state-text state-text--info">12 facultades</span><span>con acceso vigente</span></div>
-  </article>
-  <article class="kpi-card">
-    <div class="kpi-label">Exámenes publicados</div>
-    <div class="kpi-value">314</div>
-    <div class="kpi-meta"><span class="state-text state-text--violet">28 en curso</span><span>esta semana</span></div>
-  </article>
-  <article class="kpi-card">
-    <div class="kpi-label">Integridad de entregas</div>
-    <div class="kpi-value">99.4%</div>
-    <div class="kpi-meta"><span>Sesiones validadas con CSRF</span></div>
-  </article>
+  {% endfor %}
 </section>
-
-<section class="grid-asym">
-  <article class="surface-card">
-    <div class="surface-card-header">
-      <div>
-        <h2 class="surface-card-title">Evaluaciones presentadas por día</h2>
-        <p class="surface-card-subtitle">Volumen semanal consolidado en todas las facultades</p>
-      </div>
-      <span class="state-text state-text--info">Últimos 7 días</span>
-    </div>
-    <div id="admin-activity-chart" class="chart-canvas"></div>
-  </article>
-
-  <article class="surface-card">
-    <div class="surface-card-header">
-      <div>
-        <h2 class="surface-card-title">Aprobación por facultad (%)</h2>
-        <p class="surface-card-subtitle">Promedio institucional del periodo actual</p>
-      </div>
-    </div>
-    <div id="admin-passrate-chart" class="chart-canvas"></div>
-  </article>
-</section>
-
-<section class="surface-card">
-  <div class="surface-card-header">
-    <div>
-      <h2 class="surface-card-title">Actividad reciente y auditoría</h2>
-      <p class="surface-card-subtitle">Eventos de autenticación, publicación y cambios de permisos</p>
-    </div>
-    <a href="/admin/roles" class="btn btn-sm btn-secondary">Revisar matriz de roles</a>
-  </div>
-
-  <div class="table-scroll">
-    <table class="data-table">
-      <thead>
-        <tr>
-          <th>Fecha y hora</th>
-          <th>Usuario</th>
-          <th>Rol</th>
-          <th>Acción registrada</th>
-          <th>Estado</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr>
-          <td class="font-mono">Hoy · 18:32</td>
-          <td>Dra. Sofía Mendoza</td>
-          <td>Profesor</td>
-          <td>Publicó examen «Seguridad en Redes II» para Grupo 4B</td>
-          <td><span class="state-text state-text--success">● Completado</span></td>
-        </tr>
-        <tr>
-          <td class="font-mono">Hoy · 17:48</td>
-          <td>Ing. Andrés Villalobos</td>
-          <td>Administrador</td>
-          <td>Actualizó política de caducidad de sesión Flask (30 min)</td>
-          <td><span class="state-text state-text--info">● Aplicado</span></td>
-        </tr>
-        <tr>
-          <td class="font-mono">Hoy · 16:15</td>
-          <td>Mtro. Carlos Rivera</td>
-          <td>Profesor</td>
-          <td>Importó 24 reactivos al banco «Cálculo Numérico»</td>
-          <td><span class="state-text state-text--success">● Completado</span></td>
-        </tr>
-        <tr>
-          <td class="font-mono">Hoy · 14:04</td>
-          <td>Lucía Fernández</td>
-          <td>Estudiante</td>
-          <td>Tres intentos fallidos de inicio de sesión consecutivos</td>
-          <td><span class="state-text state-text--warning">▲ Revisar</span></td>
-        </tr>
-      </tbody>
-    </table>
-  </div>
-</section>
-{% endblock %}
-
-{% block scripts %}
-<script src="{{ url_for('static', filename='js/charts.js') }}"></script>
-<script src="{{ url_for('static', filename='js/admin.js') }}"></script>
 {% endblock %}

@@ -22,9 +22,16 @@
 - Una ejecución intermedia detectó un error de preparación en el test de regresión. Se corrigió y las ocho pruebas pasaron en una base PostgreSQL 18 limpia y en la base actualizada. Ruff y `pip-audit` finalizaron sin hallazgos.
 - GitHub Actions verificó la revisión publicada `535ef0f` con PostgreSQL 17, pytest, Ruff, auditoría de dependencias y detección de secretos. [Ejecución de CI](https://github.com/masacrekill8/SecureExam/actions/runs/47937474293)
 
+## 2026-12-07 — Paneles conectados a PostgreSQL
+
+- Administración muestra cuentas, grupos activos y exámenes publicados a partir de consultas SQLAlchemy. Docencia muestra exámenes propios, banco de preguntas y entregas registradas. El formulario docente guarda borradores con validación y CSRF.
+- El portal estudiantil consulta asignaciones directas y por membresía activa a un grupo del profesor titular. Las instrucciones aplican el mismo filtro y el historial se limita a entregas propias. Las notas se muestran cuando hay fecha de calificación.
+- Diez pruebas de integración pasaron en PostgreSQL 18 aislado. Cubren creación y lectura del borrador, validación del formulario, CSRF, aislamiento entre profesores y estudiantes, y visibilidad de asignaciones y resultados. Durante la implementación se corrigió un import de WTForms que impedía cargar la aplicación.
+- Chromium verificó el alta de un borrador desde el panel docente y su persistencia al recargar la página.
+
 ## Pendientes de producto
 
-1. Completar banco de preguntas, exámenes y asignaciones. Conectar los indicadores del panel docente a datos reales.
+1. Completar la edición del banco de preguntas, la publicación de exámenes y la gestión de asignaciones.
 2. Implementar intentos con plazo de servidor, autoguardado, entrega idempotente, calificación y reportes.
-3. Sustituir datos de muestra en los paneles y revisar navegación, accesibilidad y pruebas en navegador.
+3. Conectar las pantallas de presentación y calificación y revisar navegación, accesibilidad y pruebas en navegador.
 4. Validar invariantes académicos, respuesta a fallos, retención de eventos y restauración. Verificar el entorno de staging antes de considerar producción.

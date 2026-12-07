@@ -1,0 +1,20 @@
+{% extends "app_shell.html" %}
+{% block title %}Historial y resultados — SecureExam{% endblock %}
+{% block content %}
+<header class="page-header"><h1 class="page-title">Historial y resultados</h1></header>
+<section class="surface-card">
+  <ul class="divider-list">
+    {% for attempt in attempts %}
+    <li class="divider-row">
+      <div>
+        <strong>{{ attempt.exam.title }}</strong>
+        {% if attempt.graded_at and attempt.feedback %}<p class="form-hint">{{ attempt.feedback }}</p>{% endif %}
+      </div>
+      <span>{{ attempt.total_score if attempt.graded_at and attempt.total_score is not none else 'Pendiente de calificación' }}</span>
+    </li>
+    {% else %}
+    <li>Sin entregas registradas.</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endblock %}
