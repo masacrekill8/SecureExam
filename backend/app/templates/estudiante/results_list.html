@@ -8,9 +8,12 @@
     <li class="divider-row">
       <div>
         <strong>{{ attempt.exam.title }}</strong>
+        {% if attempt.status == 'cancelled' %}
+        <p class="form-hint">{{ cancellation_reasons.get(attempt.cancellation_reason, 'Intento cancelado.') }}</p>
+        {% endif %}
         {% if attempt.graded_at and attempt.feedback %}<p class="form-hint">{{ attempt.feedback }}</p>{% endif %}
       </div>
-      <span>{{ attempt.total_score if attempt.graded_at and attempt.total_score is not none else 'Pendiente de calificación' }}</span>
+      <span>{% if attempt.status == 'cancelled' %}Cancelado{% elif attempt.graded_at and attempt.total_score is not none %}{{ attempt.total_score }}{% else %}Pendiente de calificación{% endif %}</span>
     </li>
     {% else %}
     <li>Sin entregas registradas.</li>

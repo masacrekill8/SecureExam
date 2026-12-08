@@ -10,7 +10,7 @@ from sqlalchemy import and_, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import selectinload
 
-from app.exam_completion import finalize_attempt
+from app.exam_completion import CANCELLATION_REASONS, finalize_attempt
 from app.extensions import db
 from app.models import (
     Exam, ExamAssignment, ExamAttempt, ExamQuestion, Group, GroupMembership, Question, QuestionOption,
@@ -26,6 +26,7 @@ PROGRESS_LABELS = {
     'in_progress': 'En curso',
     'submitted': 'Pendiente de calificación',
     'graded': 'Calificado',
+    'cancelled': 'Cancelado',
 }
 
 
@@ -94,6 +95,8 @@ def _exam_progress(exam):
     for name, student_code, attempt in db.session.execute(query):
         if attempt is None:
             status = 'not_started'
+        elif attempt.status == 'cancelled':
+            status = 'cancelled'
         elif attempt.submitted_at is None:
             status = 'in_progress'
         elif attempt.graded_at is None:
@@ -111,6 +114,7 @@ def progress(exam_id):
     counts = Counter(status for _, _, _, status in rows)
     return render_template(
         'profesor/exam_progress.html', exam=exam, rows=rows, counts=counts, labels=PROGRESS_LABELS,
+        cancellation_reasons=CANCELLATION_REASONS,
         can_grade=g.current_user.role.has_permission('responses.grade'),
         **_context(g.current_user, 'profesor', 'profesor_grading', 'Seguimiento', '/profesor'),
     )
@@ -127,11 +131,12 @@ def progress_csv(exam_id):
     exam = _owned_exam(exam_id)
     output = StringIO(newline='')
     csv = writer(output, quoting=QUOTE_ALL)
-    csv.writerow(['Estudiante', 'Matrícula', 'Estado', 'Fecha de entrega (UTC)', 'Puntaje'])
+    csv.writerow(['Estudiante', 'Matrícula', 'Estado', 'Fecha de cierre (UTC)', 'Puntaje', 'Motivo de cancelación'])
     for name, student_code, attempt, status in _exam_progress(exam):
         submitted = attempt.submitted_at.astimezone(timezone.utc).isoformat() if attempt and attempt.submitted_at else ''
         csv.writerow([_spreadsheet_text(name), _spreadsheet_text(student_code),
-                      PROGRESS_LABELS[status], submitted, attempt.total_score if status == 'graded' else ''])
+                      PROGRESS_LABELS[status], submitted, attempt.total_score if status == 'graded' else '',
+                      CANCELLATION_REASONS.get(attempt.cancellation_reason, '') if attempt else ''])
     return Response('\ufeff' + output.getvalue(), content_type='text/csv; charset=utf-8',
                     headers={'Content-Disposition': f'attachment; filename="examen-{exam.id}-seguimiento.csv"'})
 
@@ -307,6 +312,27 @@ def submit(attempt_id):
     return redirect(url_for('dashboard.estudiante_history'), code=303)
 
 
+@exams_bp.post('/estudiante/intentos/<int:attempt_id>/cancelar')
+@permission_required('exams.take')
+def cancel_attempt(attempt_id):
+    attempt = _student_attempt(attempt_id, lock=True)
+    data = request.get_json(silent=True)
+    reason = data.get('reason') if isinstance(data, dict) else None
+    if not isinstance(reason, str) or reason not in CANCELLATION_REASONS:
+        return jsonify(error='Motivo de cancelación inválido.'), 400
+    now = _now()
+    if attempt.submitted_at is None and now >= _deadline(attempt):
+        finalize_attempt(attempt, _deadline(attempt))
+        db.session.commit()
+    elif attempt.submitted_at is None:
+        attempt.status = 'cancelled'
+        attempt.submitted_at = now
+        attempt.cancellation_reason = reason
+        db.session.commit()
+        current_app.logger.info('exam.cancelled attempt_id=%d reason=%s', attempt_id, reason)
+    return jsonify(history_url=url_for('dashboard.estudiante_history'))
+
+
 @exams_bp.route('/profesor/entregas/<int:attempt_id>', methods=['GET', 'POST'])
 @permission_required('responses.grade')
 def grade(attempt_id):
@@ -320,6 +346,8 @@ def grade(attempt_id):
     attempt = db.session.scalar(query)
     if attempt is None:
         abort(404)
+    if attempt.status == 'cancelled':
+        abort(409, 'El intento cancelado no se puede calificar.')
     questions = {item.question_id: item for item in attempt.exam.exam_questions if item.question.question_type == 'open'}
     items = [(questions[answer.question_id], answer) for answer in attempt.responses
              if answer.question_id in questions and (answer.answer_text or '').strip()]

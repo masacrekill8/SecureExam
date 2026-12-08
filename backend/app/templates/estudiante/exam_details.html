@@ -12,6 +12,7 @@
   <p>{{ exam.instructions }}</p>
   {% endif %}
   {% if can_start %}
+  <p class="alert-banner" role="note">Durante el intento, cambiar de pestaña u ocultarla cancela el examen. También se cancela si se detectan movimientos bruscos repetidos del ratón.</p>
   <form action="{{ url_for('exams.start', exam_id=exam.id) }}" method="post">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <button class="btn btn-primary">Iniciar o continuar examen</button>

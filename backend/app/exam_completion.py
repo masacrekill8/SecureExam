@@ -7,6 +7,11 @@ from sqlalchemy.orm import selectinload
 from app.extensions import db
 from app.models import Exam, ExamAttempt, ExamQuestion, Question
 
+CANCELLATION_REASONS = {
+    'tab_hidden': 'La pestaña del examen dejó de estar visible.',
+    'pointer_pattern': 'Se detectó un patrón repetido de movimientos bruscos del puntero.',
+}
+
 
 def finalize_attempt(attempt, submitted_at):
     """Califica una entrega cuyo intento está bloqueado por la transacción."""

@@ -22,7 +22,7 @@
     <table class="data-table">
       <thead><tr>
         <th scope="col">Estudiante</th><th scope="col">Matrícula</th>
-        <th scope="col">Estado</th><th scope="col">Entrega</th><th scope="col">Puntaje</th>
+        <th scope="col">Estado</th><th scope="col">Cierre</th><th scope="col">Puntaje</th>
       </tr></thead>
       <tbody>
         {% for name, student_code, attempt, status in rows %}
@@ -31,7 +31,10 @@
           <td>{{ student_code or '—' }}</td>
           <td>{% if can_grade and status == 'submitted' %}
             <a href="{{ url_for('exams.grade', attempt_id=attempt.id) }}">{{ labels[status] }}</a>
-            {% else %}{{ labels[status] }}{% endif %}</td>
+            {% else %}{{ labels[status] }}{% endif %}
+            {% if status == 'cancelled' and attempt.cancellation_reason %}
+            <small>{{ cancellation_reasons.get(attempt.cancellation_reason, '') }}</small>
+            {% endif %}</td>
           <td>{% if attempt and attempt.submitted_at %}
             <time datetime="{{ attempt.submitted_at.isoformat() }}">{{ attempt.submitted_at.strftime('%d/%m/%Y %H:%M %Z') }}</time>
             {% else %}—{% endif %}</td>

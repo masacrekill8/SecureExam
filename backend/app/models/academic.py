@@ -282,6 +282,7 @@ class ExamAttempt(db.Model):
     total_score = db.Column(db.Numeric(8, 2), nullable=True)
     feedback = db.Column(db.Text, nullable=True)
     graded_at = db.Column(db.DateTime(timezone=True), nullable=True)
+    cancellation_reason = db.Column(db.String(24), nullable=True)
 
     exam = db.relationship("Exam")
     student = db.relationship("User", foreign_keys=[student_id])

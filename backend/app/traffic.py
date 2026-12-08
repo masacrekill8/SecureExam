@@ -19,6 +19,7 @@ ENDPOINT_CLASSES = {
     'exams.save_answer': 'save',
     'exams.remaining_time': 'save',
     'exams.submit': 'submit',
+    'exams.cancel_attempt': 'submit',
 }
 WORKER_LIMITS = {
     # Solicitudes por segundo y ráfaga inicial.

@@ -9,6 +9,27 @@ from app.extensions import db
 from app.models import Exam, ExamAssignment, ExamQuestion, Group, GroupMembership, Question, QuestionOption, Role, User
 from pilot_credentials import pilot_accounts, pilot_password
 
+PILOT_NAMES = {
+    'administrador': 'Andrea Salgado Ríos',
+    'profesor01': 'Elena Valdés Moreno',
+    'profesor02': 'Javier Medina Solís',
+    'profesor03': 'Paula Robles Fuentes',
+    'estudiante01': 'Camila Álvarez Vega',
+    'estudiante02': 'Mateo Ruiz Cárdenas',
+    'estudiante03': 'Lucía Herrera Soto',
+    'estudiante04': 'Diego Navarro Cruz',
+    'estudiante05': 'Sofía Torres Méndez',
+    'estudiante06': 'Emiliano Ortiz Ramos',
+    'estudiante07': 'Renata Castillo Flores',
+    'estudiante08': 'Leonardo Reyes Luna',
+    'estudiante09': 'Valeria Mendoza Paz',
+    'estudiante10': 'Gabriel Romero Vidal',
+    'estudiante11': 'Mariana Lozano Rojas',
+    'estudiante12': 'Nicolás Silva Paredes',
+    'estudiante13': 'Elisa Aguilar Mora',
+    'estudiante14': 'Daniel Cáceres León',
+    'estudiante15': 'Julia Campos Marín',
+}
 
 GROUPS = (
     ('PIL-MAT', 'Matemáticas', '¿Cuánto es 3 × 4?', ('7', '12', '14'), 1,
@@ -39,11 +60,19 @@ def seed_pilot():
         raise click.ClickException('Configura la clave privada PILOT_ACCOUNT_SECRET.')
     accounts = dict(pilot_accounts())
     db.session.execute(select(func.pg_advisory_xact_lock(7067432)))
-    existing = db.session.scalars(select(User.email).where(User.email.in_(accounts))).all()
+    existing = db.session.scalars(select(User).where(User.email.in_(accounts))).all()
     if existing:
         codes = db.session.scalars(select(Group.code).where(Group.code.in_([group[0] for group in GROUPS]))).all()
         if len(existing) == len(accounts) and len(codes) == len(GROUPS):
-            click.echo('El piloto ya estaba inicializado.')
+            changed = 0
+            for user in existing:
+                label = user.email.split('@')[0]
+                default = 'Administrador principal' if label == 'administrador' else label.capitalize()
+                if user.name == default and user.role.name == accounts[user.email]:
+                    user.name = PILOT_NAMES[label]
+                    changed += 1
+            db.session.commit()
+            click.echo(f'El piloto ya estaba inicializado. Perfiles ficticios actualizados: {changed}.')
             return
         raise click.ClickException('Ya existen cuentas del piloto. Revisa la base antes de continuar.')
     if db.session.scalar(select(func.count(User.id))):
@@ -55,9 +84,8 @@ def seed_pilot():
     users = {}
     for email, role in accounts.items():
         label = email.split('@')[0]
-        name = 'Administrador principal' if role == 'administrador' else label.capitalize()
         student_code = f'PIL-{label[-2:]}' if role == 'estudiante' else None
-        user = User(email=email, role=roles[role], name=name, student_code=student_code)
+        user = User(email=email, role=roles[role], name=PILOT_NAMES[label], student_code=student_code)
         user.set_password(pilot_password(secret, email))
         users[label] = user
         db.session.add(user)

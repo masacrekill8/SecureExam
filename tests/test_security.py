@@ -600,3 +600,47 @@ def test_incident_extension_preserves_closed_attempts(app, account):
         assert db.session.get(ExamAttempt, live_id).deadline_at == old_deadline + timedelta(minutes=5)
         assert db.session.get(ExamAttempt, closed_id).deadline_at == old_deadline
         assert db.session.get(ExamAttempt, closed_id).total_score == 3
+
+
+@pytest.mark.parametrize('reason', ['tab_hidden', 'pointer_pattern'])
+def test_exam_cancellation_is_private_and_terminal(app, account, reason):
+    from datetime import datetime, timedelta, timezone
+    from app.extensions import db
+    from app.models import Exam, ExamAssignment, ExamAttempt, Question, StudentResponse
+
+    teacher_id, teacher_email = account('profesor')
+    student_id, student_email = account('estudiante')
+    _, outsider_email = account('estudiante')
+    with app.app_context():
+        exam = Exam(teacher_id=teacher_id, title='Examen con integridad', status='published')
+        exam.assignments.append(ExamAssignment(student_id=student_id))
+        question = Question(teacher_id=teacher_id, prompt='Pregunta abierta', question_type='open')
+        db.session.add_all([exam, question])
+        db.session.flush()
+        attempt = ExamAttempt(exam_id=exam.id, student_id=student_id,
+                              deadline_at=datetime.now(timezone.utc) + timedelta(minutes=5))
+        db.session.add(attempt)
+        db.session.flush()
+        db.session.add(StudentResponse(attempt_id=attempt.id, question_id=question.id, answer_text='Guardado antes del cierre'))
+        db.session.commit()
+        exam_id, attempt_id, question_id = exam.id, attempt.id, question.id
+
+    teacher, student, outsider = (app.test_client() for _ in range(3))
+    teacher_token = login(teacher, teacher_email).json['csrf_token']
+    token = login(student, student_email).json['csrf_token']
+    outsider_token = login(outsider, outsider_email).json['csrf_token']
+    base = 'https://localhost'
+    path = f'/estudiante/intentos/{attempt_id}'
+    assert write(outsider, path + '/cancelar', {'reason': reason}, outsider_token).status_code == 404
+    assert write(student, path + '/cancelar', {'reason': 'otro'}, token).status_code == 400
+    assert write(student, path + '/cancelar', {'reason': reason}, token).status_code == 200
+    assert write(student, path + '/cancelar', {'reason': 'tab_hidden'}, token).status_code == 200
+    assert write(student, path + f'/respuestas/{question_id}', {'text': 'Cambio'}, token, method='PUT').status_code == 409
+    assert write(student, path + '/entregar', {}, token).status_code == 303
+    assert b'Cancelado' in student.get('/estudiante/historial', base_url=base).data
+    assert b'Cancelado' in teacher.get(f'/profesor/examenes/{exam_id}/seguimiento', base_url=base).data
+    assert write(teacher, f'/profesor/entregas/{attempt_id}', {}, teacher_token).status_code == 409
+    with app.app_context():
+        stored = db.session.get(ExamAttempt, attempt_id)
+        assert (stored.status, stored.cancellation_reason, stored.total_score) == ('cancelled', reason, None)
+        assert stored.responses[0].answer_text == 'Guardado antes del cierre'

@@ -5,12 +5,14 @@
   <h1 class="page-title">{{ attempt.exam.title }}</h1>
   <p>Tiempo restante <output id="attempt-clock" aria-live="off">—</output></p>
 </header>
+<p class="form-hint">Mantén visible esta pestaña y evita movimientos bruscos repetidos del ratón.</p>
 <p id="attempt-status" role="status" aria-live="polite">Tus respuestas se guardan mientras tienes conexión.</p>
 <noscript><p>Activa JavaScript para responder y guardar el examen.</p></noscript>
 <form
   id="attempt-form" class="form-stack" action="{{ url_for('exams.submit', attempt_id=attempt.id) }}" method="post"
   data-remaining-ms="{{ ((deadline - now).total_seconds() * 1000)|round|int }}"
   data-deadline-url="{{ url_for('exams.remaining_time', attempt_id=attempt.id) }}"
+  data-cancel-url="{{ url_for('exams.cancel_attempt', attempt_id=attempt.id) }}"
 >
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% for item in attempt.exam.exam_questions %}
@@ -34,5 +36,6 @@
 </form>
 {% endblock %}
 {% block scripts %}
+<script src="{{ url_for('static', filename='js/proctoring.js') }}"></script>
 <script src="{{ url_for('static', filename='js/exam_attempt.js') }}"></script>
 {% endblock %}

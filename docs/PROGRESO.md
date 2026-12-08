@@ -63,6 +63,13 @@
 - Se exportó la base de la versión anterior y se restauró una copia local aislada. Se verificó que coincidieran todas las filas de usuarios, roles y Alembic. La restauración local requirió omitir una opción de catálogo de la versión original. El archivo original se conservó.
 - Se retiró la instancia anterior tras verificar el respaldo y se aplicó el Blueprint gratuito desde el commit `a009841` de `development`. Se verificaron el endpoint de salud y el inicio de sesión de administrador, profesor y estudiante. Las credenciales generadas y el respaldo tienen acceso local restringido. [Piloto publicado](https://secureexam-piloto-gratis-lhqf.onrender.com/login)
 
+## Perfiles ficticios y señales de integridad
+
+- El piloto incluye 19 perfiles con nombres ficticios. La inicialización actualiza únicamente las etiquetas predeterminadas y conserva contraseñas, ediciones manuales, exámenes e intentos.
+- Los intentos activos se pueden cancelar por pérdida de visibilidad o por patrones repetidos de movimientos bruscos del ratón. El servidor verifica la propiedad, conserva las respuestas guardadas y registra el motivo sin almacenar coordenadas. Estudiante y profesor ven el estado cancelado.
+- Las señales dependen del navegador y pueden producir falsos positivos. La cancelación se confirma en el servidor cuando recibe el aviso. La sala vuelve a intentar enviarlo mientras la pestaña está abierta.
+- Pasaron 18 pruebas de integración. Chromium reprodujo ambos motivos de cancelación y verificó también que una recarga normal conserva las respuestas guardadas.
+
 ## Pendientes de producto
 
 1. Completar la edición y reutilización de preguntas del banco y la gestión de asignaciones múltiples desde la interfaz.

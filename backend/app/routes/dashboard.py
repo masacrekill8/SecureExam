@@ -10,6 +10,7 @@ from wtforms.validators import DataRequired, InputRequired, Length, NumberRange,
 
 from app.models import Exam, ExamAssignment, ExamAttempt, Group, GroupMembership, Permission, Question, Role, User
 from app.extensions import db
+from app.exam_completion import CANCELLATION_REASONS
 from app.routes.auth import login_required, permission_required, role_required
 
 dashboard_bp = Blueprint("dashboard", __name__)
@@ -274,5 +275,5 @@ def estudiante_history():
         .where(ExamAttempt.student_id == user.id, ExamAttempt.submitted_at.is_not(None))
         .order_by(ExamAttempt.submitted_at.desc(), ExamAttempt.id.desc()).limit(50)
     ).all()
-    return render_template('estudiante/results_list.html', attempts=attempts,
+    return render_template('estudiante/results_list.html', attempts=attempts, cancellation_reasons=CANCELLATION_REASONS,
                            **_context(user, 'estudiante', 'estudiante_history', 'Historial y resultados', '/estudiante'))
