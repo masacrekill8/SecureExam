@@ -22,7 +22,7 @@ class ExamDraftForm(FlaskForm):
     duration = IntegerField('Duración en minutos', default=45, validators=[InputRequired(), NumberRange(1, 1440)])
 
 
-def _student_exams(student_id, now):
+def _student_exams(student_id, now, *, include_closed=False):
     eligible_group = (
         select(GroupMembership.id)
         .join(Group, Group.id == GroupMembership.group_id)
@@ -36,11 +36,13 @@ def _student_exams(student_id, now):
         .correlate(ExamAssignment, Exam)
         .exists()
     )
-    return select(Exam).where(
+    query = select(Exam).where(
         Exam.status == 'published',
-        or_(Exam.ends_at.is_(None), Exam.ends_at > now),
         Exam.assignments.any(or_(ExamAssignment.student_id == student_id, eligible_group)),
     )
+    if not include_closed:
+        query = query.where(or_(Exam.ends_at.is_(None), Exam.ends_at > now))
+    return query
 
 
 def _context(user, role, active_page, breadcrumb, role_home, cta_href=None, cta_label=None):
@@ -169,10 +171,11 @@ def profesor_create_exam():
         if any('\0' in value for value in (form.title.data, form.description.data or '')):
             form.title.errors.append('El título y la descripción deben ser texto válido.')
         else:
-            db.session.add(Exam(teacher_id=user.id, title=form.title.data,
-                                description=form.description.data or None, duration_minutes=form.duration.data))
+            exam = Exam(teacher_id=user.id, title=form.title.data,
+                        description=form.description.data or None, duration_minutes=form.duration.data)
+            db.session.add(exam)
             db.session.commit()
-            return redirect(url_for('dashboard.profesor_dashboard'), code=303)
+            return redirect(url_for('exams.compose', exam_id=exam.id), code=303)
     return render_template(
         'profesor/exam_draft.html', form=form,
         **_context(user, 'profesor', 'profesor_builder', 'Crear examen', '/profesor'),
@@ -230,9 +233,16 @@ def estudiante_dashboard():
     exams = []
     if user.role.has_permission('exams.read'):
         exams = db.session.scalars(_student_exams(user.id, now).order_by(Exam.starts_at.asc().nulls_first(), Exam.id)).all()
+    attempts = []
+    if user.role.has_permission('exams.take'):
+        attempts = db.session.scalars(select(ExamAttempt).options(selectinload(ExamAttempt.exam)).where(
+            ExamAttempt.student_id == user.id, ExamAttempt.submitted_at.is_(None),
+            ExamAttempt.exam_id.in_(_student_exams(user.id, now, include_closed=True).with_only_columns(Exam.id)),
+        ).order_by(ExamAttempt.id.desc())).all()
     return render_template(
         "estudiante/dashboard.html",
         exams=exams,
+        attempts=attempts,
         now=now,
         **_context(user, "estudiante", "estudiante_dashboard", "Mi portal académico", "/estudiante")
     )
@@ -244,10 +254,12 @@ def estudiante_exam_instructions(exam_id):
     user = g.current_user
     if user.role.name != 'estudiante':
         abort(403)
-    exam = db.session.scalar(_student_exams(user.id, datetime.now(timezone.utc)).where(Exam.id == exam_id))
+    now = datetime.now(timezone.utc)
+    exam = db.session.scalar(_student_exams(user.id, now).where(Exam.id == exam_id))
     if exam is None:
         abort(404)
     return render_template('estudiante/exam_details.html', exam=exam,
+                           can_start=user.role.has_permission('exams.take') and (exam.starts_at is None or exam.starts_at <= now),
                            **_context(user, 'estudiante', 'estudiante_dashboard', 'Instrucciones', '/estudiante'))
 
 

@@ -1,0 +1,37 @@
+{% extends "app_shell.html" %}
+{% block title %}{{ attempt.exam.title }} — SecureExam{% endblock %}
+{% block content %}
+<header class="page-header">
+  <h1 class="page-title">{{ attempt.exam.title }}</h1>
+  <p>Tiempo restante <output id="attempt-clock" aria-live="off">—</output></p>
+</header>
+<p id="attempt-status" role="status" aria-live="polite">Tus respuestas se guardan mientras tienes conexión.</p>
+<noscript><p>Activa JavaScript para responder y guardar el examen.</p></noscript>
+<form
+  id="attempt-form" class="form-stack" action="{{ url_for('exams.submit', attempt_id=attempt.id) }}" method="post"
+  data-remaining-ms="{{ ((deadline - now).total_seconds() * 1000)|round|int }}"
+>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for item in attempt.exam.exam_questions %}
+  {% set question = item.question %}
+  {% set answer = responses.get(question.id) %}
+  <fieldset class="surface-card form-stack" data-save-url="{{ url_for('exams.save_answer', attempt_id=attempt.id, question_id=question.id) }}" {% if deadline <= now %}disabled{% endif %}>
+    <legend>{{ item.position }}. {{ question.prompt }} ({{ item.points }} pts)</legend>
+    {% if question.question_type == 'multiple_choice' %}
+    {% for option in question.options %}
+    <label>
+      <input name="answer_{{ question.id }}" type="radio" value="{{ option.id }}" {% if answer and answer.selected_option_id == option.id %}checked{% endif %}>
+      {{ option.text }}
+    </label>
+    {% endfor %}
+    {% elif question.question_type == 'open' %}
+    <label class="form-field">Tu respuesta<textarea class="form-input" name="answer_{{ question.id }}" maxlength="4000" rows="4">{{ answer.answer_text or '' if answer else '' }}</textarea></label>
+    {% endif %}
+  </fieldset>
+  {% endfor %}
+  <button type="submit" class="btn btn-primary" disabled>Entregar examen</button>
+</form>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/exam_attempt.js') }}"></script>
+{% endblock %}

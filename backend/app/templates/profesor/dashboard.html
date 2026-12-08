@@ -12,7 +12,7 @@
   <ul class="divider-list">
     {% for exam in exams %}
     <li class="divider-row">
-      <span>{{ exam.title }}</span>
+      <a href="{{ url_for('exams.compose', exam_id=exam.id) }}">{{ exam.title }}</a>
       <span>{{ exam.duration_minutes }} min · {{ {'draft': 'Borrador', 'published': 'Publicado', 'archived': 'Archivado'}.get(exam.status, exam.status) }}</span>
     </li>
     {% else %}

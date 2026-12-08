@@ -29,9 +29,15 @@
 - Diez pruebas de integración pasaron en PostgreSQL 18 aislado. Cubren creación y lectura del borrador, validación del formulario, CSRF, aislamiento entre profesores y estudiantes, y visibilidad de asignaciones y resultados. Durante la implementación se corrigió un import de WTForms que impedía cargar la aplicación.
 - Chromium verificó el alta de un borrador desde el panel docente y su persistencia al recargar la página.
 
+## 2026-12-07 — Aplicación de exámenes
+
+- El docente crea preguntas de opción múltiple o abiertas, añade los reactivos al borrador y publica para un grupo activo propio. El alumno inscrito inicia o recupera su único intento.
+- El navegador guarda cambios periódicamente y conserva los pendientes en memoria mientras la pestaña sigue abierta. PostgreSQL conserva las respuestas confirmadas. Flask valida el plazo y la propiedad en cada guardado y procesa la entrega una sola vez. Una entrega posterior al plazo toma únicamente las respuestas guardadas antes del vencimiento.
+- La opción múltiple se califica al entregar. Un docente titular puede puntuar las respuestas abiertas y publicar la nota total y retroalimentación. El historial muestra la nota a su estudiante.
+- Doce pruebas pasaron en PostgreSQL 18 aislado. El recorrido cubre acceso ajeno, recarga, reautenticación, rechazo de guardado al vencer el plazo, entrega repetida y calificación automática y manual. Chromium verificó publicación, recuperación de conexión, persistencia al recargar, entrega y consulta de la nota automática.
+
 ## Pendientes de producto
 
-1. Completar la edición del banco de preguntas, la publicación de exámenes y la gestión de asignaciones.
-2. Implementar intentos con plazo de servidor, autoguardado, entrega idempotente, calificación y reportes.
-3. Conectar las pantallas de presentación y calificación y revisar navegación, accesibilidad y pruebas en navegador.
-4. Validar invariantes académicos, respuesta a fallos, retención de eventos y restauración. Verificar el entorno de staging antes de considerar producción.
+1. Completar la edición y reutilización de preguntas del banco y la gestión de asignaciones múltiples desde la interfaz.
+2. Automatizar la finalización de intentos vencidos cuando el estudiante no vuelve al navegador. Ampliar reportes y ensayar carga simultánea de un grupo completo.
+3. Validar accesibilidad, retención de eventos y restauración. Verificar el entorno de staging antes de considerar producción.

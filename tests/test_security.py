@@ -324,3 +324,107 @@ def test_student_pages_render_only_owned_results_and_valid_assignments(app, acco
     assert history.status_code == 200
     assert b'Resultado privado de prueba' in history.data
     assert b'Resultado privado de prueba' not in other.get('/estudiante/historial', base_url=base).data
+
+
+@pytest.mark.parametrize('with_open', [False, True])
+def test_complete_exam_workflow(app, account, monkeypatch, with_open):
+    from datetime import datetime, timedelta, timezone
+
+    import app.routes.exams as exam_routes
+    from app.extensions import db
+    from app.models import Exam, ExamAttempt
+
+    _, teacher_email = account('profesor')
+    student_id, student_email = account('estudiante')
+    _, outsider_email = account('estudiante')
+    teacher, student, outsider = (app.test_client() for _ in range(3))
+    teacher_token = login(teacher, teacher_email).json['csrf_token']
+    student_token = login(student, student_email).json['csrf_token']
+    outsider_token = login(outsider, outsider_email).json['csrf_token']
+    base = 'https://localhost'
+
+    def form(client, path, token, values=None):
+        return client.post(path, data={**(values or {}), 'csrf_token': token}, base_url=base,
+                           headers={'Referer': base + path})
+
+    group = write(teacher, '/api/groups', {'name': 'Grupo examen', 'code': uuid4().hex[:12]}, teacher_token).json['group']
+    assert write(teacher, f"/api/groups/{group['id']}/students", {'student_id': student_id}, teacher_token).status_code == 201
+    title = 'Evaluación ' + uuid4().hex
+    created = form(teacher, '/profesor/examenes/nuevo', teacher_token, {'title': title, 'duration': 5})
+    assert created.status_code == 303
+    composer = created.location
+    exam_id = int(composer.split('/')[-1])
+    assert form(teacher, composer + '/preguntas', teacher_token, {
+        'prompt': 'Pregunta objetiva', 'kind': 'multiple_choice', 'points': '2',
+        'options': 'Incorrecta\nCorrecta', 'correct': '2',
+    }).status_code == 303
+    if with_open:
+        assert form(teacher, composer + '/preguntas', teacher_token, {
+            'prompt': 'Explica tu respuesta', 'kind': 'open', 'points': '3',
+        }).status_code == 303
+    assert form(teacher, composer + '/publicar', teacher_token, {'group_id': group['id']}).status_code == 303
+    assert b'Publicado' in teacher.get(composer, base_url=base).data
+    assert form(teacher, composer + '/preguntas', teacher_token).status_code == 409
+
+    now = datetime.now(timezone.utc)
+    monkeypatch.setattr(exam_routes, '_now', lambda: now)
+    start_url = f'/estudiante/examenes/{exam_id}/iniciar'
+    assert form(outsider, start_url, outsider_token).status_code == 404
+    opened = form(student, start_url, student_token)
+    assert opened.status_code == 303
+    room_url = opened.location
+    assert form(student, start_url, student_token).location == room_url
+    assert outsider.get(room_url, base_url=base).status_code == 404
+    room = student.get(room_url, base_url=base)
+    assert room.status_code == 200
+    assert b'Pregunta objetiva' in room.data
+    assert b'is_correct' not in room.data
+    with app.app_context():
+        exam = db.session.get(Exam, exam_id)
+        items = exam.exam_questions
+        question = items[0].question_id
+        correct = items[0].question.options[1].id
+        open_question = items[1].question_id if with_open else None
+
+    answer_path = room_url + f'/respuestas/{question}'
+    assert write(student, answer_path, {'option_id': 0}, student_token, method='PUT').status_code == 400
+    assert write(student, answer_path, {'option_id': correct}, student_token, method='PUT').status_code == 200
+    assert b' checked' in student.get(room_url, base_url=base).data
+    if with_open:
+        assert write(student, room_url + f'/respuestas/{open_question}', {'text': 'Respuesta guardada'},
+                     student_token, method='PUT').status_code == 200
+        assert b'Respuesta guardada' in student.get(room_url, base_url=base).data
+
+    # Cerrar sesión durante el examen conserva el intento y sus respuestas.
+    assert write(student, '/api/auth/logout', {}, student_token).status_code == 200
+    assert write(student, answer_path, {'option_id': correct}, student_token, method='PUT').status_code in {400, 401}
+    student_token = login(student, student_email).json['csrf_token']
+    assert b' checked' in student.get(room_url, base_url=base).data
+
+    monkeypatch.setattr(exam_routes, '_now', lambda: now + timedelta(minutes=5))
+    assert write(student, answer_path, {'option_id': correct}, student_token, method='PUT').status_code == 409
+    submit_path = room_url + '/entregar'
+    assert form(student, submit_path, student_token).status_code == 303
+    assert form(student, submit_path, student_token).status_code == 303
+    history = student.get('/estudiante/historial', base_url=base)
+    assert title.encode() in history.data
+    assert title.encode() not in outsider.get('/estudiante/historial', base_url=base).data
+
+    if with_open:
+        assert 'Pendiente de calificación'.encode() in history.data
+        attempt_id = int(room_url.split('/')[-1])
+        grade_path = f'/profesor/entregas/{attempt_id}'
+        assert outsider.get(grade_path, base_url=base).status_code == 403
+        assert b'Respuesta guardada' in teacher.get(grade_path, base_url=base).data
+        with app.app_context():
+            attempt = db.session.get(ExamAttempt, attempt_id)
+            answer_id = next(answer.id for answer in attempt.responses if answer.question_id == open_question)
+        assert form(teacher, grade_path, teacher_token, {f'points_{answer_id}': '9'}).status_code == 303
+        assert 'Pendiente de calificación'.encode() in student.get('/estudiante/historial', base_url=base).data
+        assert form(teacher, grade_path, teacher_token, {
+            f'points_{answer_id}': '2.5', 'feedback': 'Comentario del docente',
+        }).status_code == 303
+        history = student.get('/estudiante/historial', base_url=base)
+        assert b'4.50' in history.data and b'Comentario del docente' in history.data
+    else:
+        assert b'2.00' in history.data

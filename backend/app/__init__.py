@@ -36,11 +36,13 @@ def create_app(test_config=None):
     from app.commands import register_commands
     from app.routes.auth import auth_bp
     from app.routes.dashboard import dashboard_bp
+    from app.routes.exams import exams_bp
     from app.routes.groups import groups_bp
     register_commands(app)
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
+    app.register_blueprint(exams_bp)
     app.register_blueprint(admin_bp)
     app.register_blueprint(groups_bp)
 

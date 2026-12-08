@@ -1,6 +1,6 @@
 # SecureExam
 
-Plataforma web de evaluación académica con Flask, SQLAlchemy, PostgreSQL y Alembic. Los paneles de administración, docencia y estudiante consultan PostgreSQL a través de Flask. El profesor puede gestionar grupos y guardar borradores de examen. El estudiante puede consultar asignaciones, instrucciones y resultados registrados. La presentación y calificación de exámenes siguen en desarrollo. [Estado del proyecto](docs/PROGRESO.md)
+Plataforma web de evaluación académica con Flask, SQLAlchemy, PostgreSQL y Alembic. Los paneles consultan PostgreSQL a través de Flask. El profesor puede preparar y publicar exámenes para sus grupos. El estudiante puede responder con autoguardado y consultar las notas automáticas o publicadas por el docente. [Estado del proyecto](docs/PROGRESO.md)
 
 ## Instalación local
 

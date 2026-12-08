@@ -11,6 +11,12 @@
   <h2 class="surface-card-title">Instrucciones</h2>
   <p>{{ exam.instructions }}</p>
   {% endif %}
+  {% if can_start %}
+  <form action="{{ url_for('exams.start', exam_id=exam.id) }}" method="post">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-primary">Iniciar o continuar examen</button>
+  </form>
+  {% endif %}
   <a class="btn btn-secondary" href="{{ url_for('dashboard.estudiante_dashboard') }}">Volver a mis exámenes</a>
 </section>
 {% endblock %}

@@ -1,0 +1,33 @@
+{% extends "app_shell.html" %}
+{% block title %}Calificar entrega — SecureExam{% endblock %}
+{% block content %}
+<header class="page-header"><h1 class="page-title">{{ attempt.exam.title }}</h1></header>
+<p>{{ attempt.student.name }} · Puntaje automático: {{ attempt.auto_score }}</p>
+{% for category, message in get_flashed_messages(with_categories=true) %}
+<p class="alert-banner" role="alert">{{ message }}</p>
+{% endfor %}
+{% if attempt.graded_at %}
+<section class="surface-card">
+  <p>Nota publicada: {{ attempt.total_score }}</p>
+  {% if attempt.feedback %}<p>{{ attempt.feedback }}</p>{% endif %}
+</section>
+{% elif items %}
+<form class="surface-card form-stack" method="post" action="{{ url_for('exams.grade', attempt_id=attempt.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  {% for item, answer in items %}
+  <fieldset class="form-stack">
+    <legend>{{ item.question.prompt }}</legend>
+    <p>{{ answer.answer_text }}</p>
+    <label class="form-field">Puntaje (máximo {{ item.points }})
+      <input class="form-input" name="points_{{ answer.id }}" type="number" min="0" max="{{ item.points }}" step="0.01" required>
+    </label>
+  </fieldset>
+  {% endfor %}
+  <label class="form-field">Retroalimentación <textarea class="form-input" name="feedback" maxlength="4000" rows="4"></textarea></label>
+  <button class="btn btn-primary">Publicar nota</button>
+</form>
+{% else %}
+<p>Sin respuestas abiertas pendientes.</p>
+{% endif %}
+<a class="btn btn-secondary" href="{{ url_for('dashboard.profesor_submissions') }}">Volver a entregas</a>
+{% endblock %}

@@ -2,6 +2,16 @@
 {% block title %}Portal del estudiante — SecureExam{% endblock %}
 {% block content %}
 <header class="page-header"><h1 class="page-title">Mi portal académico</h1></header>
+{% if attempts %}
+<section class="surface-card form-stack" aria-labelledby="open-attempts">
+  <h2 id="open-attempts" class="surface-card-title">Intentos sin entregar</h2>
+  <ul class="divider-list">
+    {% for attempt in attempts %}
+    <li><a href="{{ url_for('exams.room', attempt_id=attempt.id) }}">{{ attempt.exam.title }}</a></li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
 <section class="surface-card form-stack" aria-labelledby="assigned-exams">
   <h2 id="assigned-exams" class="surface-card-title">Exámenes asignados</h2>
   <ul class="divider-list">

@@ -6,7 +6,7 @@
   <ul class="divider-list">
     {% for attempt in attempts %}
     <li class="divider-row">
-      <span>{{ attempt.exam.title }} · {{ attempt.student.name }}</span>
+      <a href="{{ url_for('exams.grade', attempt_id=attempt.id) }}">{{ attempt.exam.title }} · {{ attempt.student.name }}</a>
       <span>{{ attempt.total_score if attempt.graded_at and attempt.total_score is not none else 'Pendiente de calificación' }}</span>
     </li>
     {% else %}
