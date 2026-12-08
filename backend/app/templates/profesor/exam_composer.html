@@ -3,6 +3,9 @@
 {% block content %}
 <header class="page-header">
   <div><h1 class="page-title">{{ exam.title }}</h1><p>{{ exam.duration_minutes }} min · {{ 'Borrador' if exam.status == 'draft' else 'Publicado' }}</p></div>
+  {% if can_track and exam.status != 'draft' %}
+  <a class="btn btn-primary" href="{{ url_for('exams.progress', exam_id=exam.id) }}">Ver seguimiento</a>
+  {% endif %}
   <a class="btn btn-secondary" href="{{ url_for('dashboard.profesor_dashboard') }}">Volver al panel</a>
 </header>
 {% for category, message in get_flashed_messages(with_categories=true) %}

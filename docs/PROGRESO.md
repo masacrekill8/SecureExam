@@ -36,8 +36,15 @@
 - La opción múltiple se califica al entregar. Un docente titular puede puntuar las respuestas abiertas y publicar la nota total y retroalimentación. El historial muestra la nota a su estudiante.
 - Doce pruebas pasaron en PostgreSQL 18 aislado. El recorrido cubre acceso ajeno, recarga, reautenticación, rechazo de guardado al vencer el plazo, entrega repetida y calificación automática y manual. Chromium verificó publicación, recuperación de conexión, persistencia al recargar, entrega y consulta de la nota automática.
 
+## 2026-12-07 — Cierre automático y seguimiento
+
+- El comando `close-expired-exams --watch` entrega los intentos vencidos aunque el alumno cierre la pestaña. Usa el primer vencimiento entre el plazo del intento y el cierre del examen, conserva las respuestas guardadas y aplica las mismas reglas de calificación que la entrega manual.
+- El tablero docente presenta los estados sin iniciar, en curso, pendiente de calificación y calificado. El CSV incluye matrícula, fecha de entrega y puntaje publicado. Ambos quedan restringidos al docente titular.
+- Trece pruebas pasaron en PostgreSQL 18 aislado. Se verificaron el cierre sin navegador, la espera de intentos vigentes, el salto de filas bloqueadas, la repetición segura del comando, el control de acceso y la neutralización de fórmulas en el CSV.
+- Un ensayo con el proceso continuo cerró por sí solo un intento al vencer. La vista previa local ejecuta el proceso cada 15 segundos.
+
 ## Pendientes de producto
 
 1. Completar la edición y reutilización de preguntas del banco y la gestión de asignaciones múltiples desde la interfaz.
-2. Automatizar la finalización de intentos vencidos cuando el estudiante no vuelve al navegador. Ampliar reportes y ensayar carga simultánea de un grupo completo.
+2. Configurar el proceso de cierre automático en staging, ampliar reportes y ensayar carga simultánea de un grupo completo.
 3. Validar accesibilidad, retención de eventos y restauración. Verificar el entorno de staging antes de considerar producción.

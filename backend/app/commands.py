@@ -1,10 +1,14 @@
+from time import sleep
+
 import click
 
+from flask import current_app
 from flask.cli import with_appcontext
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
+from app.exam_completion import close_expired_batch
 from app.models import Permission, Role, User
 
 
@@ -116,10 +120,30 @@ def create_admin():
     click.echo(f"Rol: {user.role.name}")
 
 
+@click.command('close-expired-exams')
+@click.option('--watch', is_flag=True, help='Sigue cerrando intentos vencidos de forma periódica.')
+@click.option('--interval', default=15, type=click.IntRange(1, 300), show_default=True,
+              help='Segundos entre comprobaciones en modo continuo.')
+@with_appcontext
+def close_expired_exams(watch, interval):
+    """Entrega los intentos cuyo plazo venció con las respuestas guardadas."""
+    while True:
+        total = 0
+        while processed := close_expired_batch():
+            total += processed
+        if total:
+            current_app.logger.info('exam.expired_closed count=%d', total)
+        if not watch:
+            click.echo(f'Intentos cerrados: {total}')
+            return
+        sleep(interval)
+
+
 def register_commands(app):
     app.cli.add_command(seed_roles)
     app.cli.add_command(create_admin)
     app.cli.add_command(seed_permissions)
+    app.cli.add_command(close_expired_exams)
 
 DEFAULT_PERMISSIONS = {
     "users.read": (

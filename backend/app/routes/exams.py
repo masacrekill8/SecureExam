@@ -1,19 +1,32 @@
+from collections import Counter
+from csv import QUOTE_ALL, writer
 from datetime import datetime, timedelta, timezone
 from decimal import Decimal
+from io import StringIO
 import re
 
-from flask import Blueprint, abort, current_app, flash, g, jsonify, redirect, render_template, request, url_for
-from sqlalchemy import select
+from flask import Blueprint, Response, abort, current_app, flash, g, jsonify, redirect, render_template, request, url_for
+from sqlalchemy import and_, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import selectinload
 
+from app.exam_completion import finalize_attempt
 from app.extensions import db
-from app.models import Exam, ExamAssignment, ExamAttempt, ExamQuestion, Group, Question, QuestionOption, StudentResponse
+from app.models import (
+    Exam, ExamAssignment, ExamAttempt, ExamQuestion, Group, GroupMembership, Question, QuestionOption,
+    StudentResponse, User,
+)
 from app.routes.auth import permission_required
 from app.routes.dashboard import _context, _student_exams
 from app.routes.groups import valid_text
 
 exams_bp = Blueprint('exams', __name__)
+PROGRESS_LABELS = {
+    'not_started': 'Sin iniciar',
+    'in_progress': 'En curso',
+    'submitted': 'Pendiente de calificación',
+    'graded': 'Calificado',
+}
 
 
 def _now():
@@ -55,8 +68,72 @@ def compose(exam_id):
         groups=db.session.scalars(_group_query().order_by(Group.name)).all(),
         can_add=role.has_permission('exams.update') and role.has_permission('questions.manage'),
         can_publish=role.has_permission('exams.update') and role.has_permission('groups.manage'),
+        can_track=role.has_permission('results.read'),
         **_context(g.current_user, 'profesor', 'profesor_builder', exam.title, '/profesor'),
     )
+
+
+def _exam_progress(exam):
+    direct = select(ExamAssignment.student_id).where(ExamAssignment.exam_id == exam.id, ExamAssignment.student_id.is_not(None))
+    group = (
+        select(GroupMembership.student_id)
+        .join(ExamAssignment, ExamAssignment.group_id == GroupMembership.group_id)
+        .join(Group, Group.id == GroupMembership.group_id)
+        .where(ExamAssignment.exam_id == exam.id, Group.teacher_id == exam.teacher_id,
+               Group.is_active.is_(True), GroupMembership.is_active.is_(True))
+    )
+    query = (
+        select(User.name, User.student_code, ExamAttempt)
+        .outerjoin(ExamAttempt, and_(ExamAttempt.student_id == User.id, ExamAttempt.exam_id == exam.id))
+        .where(or_(ExamAttempt.id.is_not(None), and_(
+            User.is_active.is_(True), User.role.has(name='estudiante'),
+            or_(User.id.in_(direct), User.id.in_(group)),
+        )))
+        .order_by(User.name, User.id)
+    )
+    for name, student_code, attempt in db.session.execute(query):
+        if attempt is None:
+            status = 'not_started'
+        elif attempt.submitted_at is None:
+            status = 'in_progress'
+        elif attempt.graded_at is None:
+            status = 'submitted'
+        else:
+            status = 'graded'
+        yield name, student_code, attempt, status
+
+
+@exams_bp.get('/profesor/examenes/<int:exam_id>/seguimiento')
+@permission_required('results.read')
+def progress(exam_id):
+    exam = _owned_exam(exam_id)
+    rows = list(_exam_progress(exam))
+    counts = Counter(status for _, _, _, status in rows)
+    return render_template(
+        'profesor/exam_progress.html', exam=exam, rows=rows, counts=counts, labels=PROGRESS_LABELS,
+        can_grade=g.current_user.role.has_permission('responses.grade'),
+        **_context(g.current_user, 'profesor', 'profesor_grading', 'Seguimiento', '/profesor'),
+    )
+
+
+def _spreadsheet_text(value):
+    text = value or ''
+    return "'" + text if text.lstrip().startswith(('=', '+', '-', '@')) or text.startswith(('\t', '\r', '\n')) else text
+
+
+@exams_bp.get('/profesor/examenes/<int:exam_id>/seguimiento.csv')
+@permission_required('results.read')
+def progress_csv(exam_id):
+    exam = _owned_exam(exam_id)
+    output = StringIO(newline='')
+    csv = writer(output, quoting=QUOTE_ALL)
+    csv.writerow(['Estudiante', 'Matrícula', 'Estado', 'Fecha de entrega (UTC)', 'Puntaje'])
+    for name, student_code, attempt, status in _exam_progress(exam):
+        submitted = attempt.submitted_at.astimezone(timezone.utc).isoformat() if attempt and attempt.submitted_at else ''
+        csv.writerow([_spreadsheet_text(name), _spreadsheet_text(student_code),
+                      PROGRESS_LABELS[status], submitted, attempt.total_score if status == 'graded' else ''])
+    return Response('\ufeff' + output.getvalue(), content_type='text/csv; charset=utf-8',
+                    headers={'Content-Disposition': f'attachment; filename="examen-{exam.id}-seguimiento.csv"'})
 
 
 @exams_bp.post('/profesor/examenes/<int:exam_id>/preguntas')
@@ -216,29 +293,7 @@ def save_answer(attempt_id, question_id):
 @permission_required('exams.take')
 def submit(attempt_id):
     attempt = _student_attempt(attempt_id, lock=True)
-    if attempt.submitted_at is None:
-        now = _now()
-        responses = {item.question_id: item for item in attempt.responses}
-        score = Decimal(0)
-        pending = False
-        for item in attempt.exam.exam_questions:
-            response = responses.get(item.question_id)
-            if response is None:
-                continue
-            if item.question.question_type == 'open' and (response.answer_text or '').strip():
-                pending = True
-                continue
-            correct = response.selected_option_id is not None and any(
-                option.id == response.selected_option_id and option.is_correct for option in item.question.options
-            )
-            response.awarded_points = item.points if correct else Decimal(0)
-            score += response.awarded_points
-        attempt.auto_score = score
-        attempt.submitted_at = now
-        attempt.status = 'submitted' if pending else 'graded'
-        if not pending:
-            attempt.total_score = score
-            attempt.graded_at = now
+    if finalize_attempt(attempt, min(_now(), _deadline(attempt))):
         db.session.commit()
         current_app.logger.info('exam.submitted actor_id=%d attempt_id=%d', g.current_user.id, attempt.id)
     return redirect(url_for('dashboard.estudiante_history'), code=303)

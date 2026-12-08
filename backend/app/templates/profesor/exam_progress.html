@@ -1,0 +1,49 @@
+{% extends "app_shell.html" %}
+{% block title %}Seguimiento — {{ exam.title }}{% endblock %}
+{% block content %}
+<header class="page-header">
+  <div>
+    <h1 class="page-title">Seguimiento de examen</h1>
+    <p>{{ exam.title }}{% if exam.group %} · {{ exam.group.name }}{% endif %}</p>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('exams.progress_csv', exam_id=exam.id) }}">Descargar CSV</a>
+</header>
+<section class="grid-4" aria-label="Estado de los intentos">
+  {% for status, label in labels.items() %}
+  <article class="kpi-card">
+    <h2 class="kpi-label">{{ label }}</h2>
+    <div class="kpi-value">{{ counts[status] }}</div>
+  </article>
+  {% endfor %}
+</section>
+<section class="surface-card">
+  {% if rows %}
+  <div class="table-scroll">
+    <table class="data-table">
+      <thead><tr>
+        <th scope="col">Estudiante</th><th scope="col">Matrícula</th>
+        <th scope="col">Estado</th><th scope="col">Entrega</th><th scope="col">Puntaje</th>
+      </tr></thead>
+      <tbody>
+        {% for name, student_code, attempt, status in rows %}
+        <tr>
+          <th scope="row">{{ name }}</th>
+          <td>{{ student_code or '—' }}</td>
+          <td>{% if can_grade and status == 'submitted' %}
+            <a href="{{ url_for('exams.grade', attempt_id=attempt.id) }}">{{ labels[status] }}</a>
+            {% else %}{{ labels[status] }}{% endif %}</td>
+          <td>{% if attempt and attempt.submitted_at %}
+            <time datetime="{{ attempt.submitted_at.isoformat() }}">{{ attempt.submitted_at.strftime('%d/%m/%Y %H:%M %Z') }}</time>
+            {% else %}—{% endif %}</td>
+          <td>{{ attempt.total_score if status == 'graded' and attempt.total_score is not none else '—' }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <p>Sin estudiantes asignados a este examen.</p>
+  {% endif %}
+</section>
+<a class="btn btn-secondary" href="{{ url_for('exams.compose', exam_id=exam.id) }}">Volver al examen</a>
+{% endblock %}

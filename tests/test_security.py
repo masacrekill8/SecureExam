@@ -428,3 +428,86 @@ def test_complete_exam_workflow(app, account, monkeypatch, with_open):
         assert b'4.50' in history.data and b'Comentario del docente' in history.data
     else:
         assert b'2.00' in history.data
+
+
+def test_worker_closes_expired_attempts_and_teacher_tracks_progress(app, account):
+    import csv
+    from datetime import datetime, timedelta, timezone
+    from io import StringIO
+
+    from app.extensions import db
+    from app.models import Exam, ExamAssignment, ExamAttempt, ExamQuestion, Group, GroupMembership, Question, QuestionOption
+    from app.models import StudentResponse, User
+
+    teacher_id, teacher_email = account('profesor')
+    _, other_teacher_email = account('profesor')
+    expired_id, expired_email = account('estudiante')
+    waiting_id, _ = account('estudiante')
+    active_id, _ = account('estudiante')
+    now = datetime.now(timezone.utc)
+    cutoff = (now - timedelta(minutes=2)).replace(microsecond=0)
+    with app.app_context():
+        db.session.get(User, expired_id).name = '=1+1'
+        group = Group(teacher_id=teacher_id, name='Grupo seguimiento', code=uuid4().hex[:12])
+        exam = Exam(title='Examen seguimiento', teacher_id=teacher_id, status='published', ends_at=cutoff)
+        live_exam = Exam(title='Examen vigente', teacher_id=teacher_id, status='published')
+        db.session.add_all([group, exam, live_exam])
+        db.session.flush()
+        for user_id in (expired_id, waiting_id):
+            db.session.add(GroupMembership(group_id=group.id, student_id=user_id))
+        exam.assignments.extend([ExamAssignment(group=group), ExamAssignment(student_id=expired_id)])
+        live_exam.assignments.append(ExamAssignment(student_id=active_id))
+        question = Question(teacher_id=teacher_id, prompt='Opción correcta', points=2)
+        option = QuestionOption(text='Correcta', is_correct=True)
+        question.options.append(option)
+        exam.exam_questions.append(ExamQuestion(question=question, position=1, points=2))
+        expired = ExamAttempt(exam_id=exam.id, student_id=expired_id, started_at=now - timedelta(minutes=4),
+                              deadline_at=now + timedelta(minutes=5))
+        active = ExamAttempt(exam_id=live_exam.id, student_id=active_id, deadline_at=now + timedelta(minutes=5))
+        db.session.add_all([expired, active])
+        db.session.flush()
+        db.session.add(StudentResponse(attempt_id=expired.id, question_id=question.id,
+                                       selected_option_id=option.id, saved_at=cutoff - timedelta(minutes=1)))
+        db.session.commit()
+        exam_id, expired_attempt_id, active_attempt_id = exam.id, expired.id, active.id
+        engine = db.engine
+
+    runner = app.test_cli_runner()
+    with engine.begin() as connection:
+        connection.execute(select(ExamAttempt.id).where(ExamAttempt.id == expired_attempt_id).with_for_update())
+        result = runner.invoke(args=['close-expired-exams'])
+        assert result.exit_code == 0, result.output
+
+    with app.app_context():
+        assert db.session.get(ExamAttempt, expired_attempt_id).submitted_at is None
+
+    result = runner.invoke(args=['close-expired-exams'])
+    assert result.exit_code == 0, result.output
+    assert runner.invoke(args=['close-expired-exams']).output.strip() == 'Intentos cerrados: 0'
+    with app.app_context():
+        expired = db.session.get(ExamAttempt, expired_attempt_id)
+        assert expired.submitted_at == cutoff
+        assert (expired.status, expired.total_score) == ('graded', 2)
+        assert db.session.get(ExamAttempt, active_attempt_id).submitted_at is None
+
+    base = 'https://localhost'
+    teacher, outsider, student = (app.test_client() for _ in range(3))
+    for client, email in ((teacher, teacher_email), (outsider, other_teacher_email), (student, expired_email)):
+        assert login(client, email).status_code == 200
+    progress = f'/profesor/examenes/{exam_id}/seguimiento'
+    assert outsider.get(progress, base_url=base).status_code == 404
+    assert outsider.get(progress + '.csv', base_url=base).status_code == 404
+    assert student.get(progress, base_url=base).status_code == 403
+    report = teacher.get(progress, base_url=base)
+    assert report.status_code == 200
+    assert b'Sin iniciar' in report.data and b'Calificado' in report.data
+    export = teacher.get(progress + '.csv', base_url=base)
+    assert export.status_code == 200
+    rows = list(csv.DictReader(StringIO(export.data.decode('utf-8-sig'))))
+    assert len(rows) == 2
+    grades = {row['Estado']: row for row in rows}
+    assert grades['Calificado']['Estudiante'] == "'=1+1"
+    assert grades['Calificado']['Puntaje'] == '2.00'
+    assert grades['Sin iniciar']['Puntaje'] == ''
+    history = student.get('/estudiante/historial', base_url=base)
+    assert b'Examen seguimiento' in history.data and b'2.00' in history.data
