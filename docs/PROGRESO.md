@@ -58,6 +58,11 @@
 - El servicio y la base de Render existentes se conservaron. Render creó el registro del Blueprint separado, pero rechazó la planificación con `need_payment_info` para la web, la base y el cron. El despliegue queda pendiente del método de pago y de la aprobación del plan.
 - Se preparó una variante gratuita con un solo servicio web y PostgreSQL. Se verificó su arranque en PostgreSQL local aislado, la carga de 19 cuentas y seis exámenes, y la respuesta de salud. Antes de reemplazar la instancia actual se requiere un respaldo verificado.
 
+## Publicación del piloto gratuito en Render
+
+- Se exportó la base de la versión anterior y se restauró una copia local aislada. Se verificó que coincidieran todas las filas de usuarios, roles y Alembic. La restauración local requirió omitir una opción de catálogo de la versión original. El archivo original se conservó.
+- Se retiró la instancia anterior tras verificar el respaldo y se aplicó el Blueprint gratuito desde el commit `a009841` de `development`. Se verificaron el endpoint de salud y el inicio de sesión de administrador, profesor y estudiante. Las credenciales generadas y el respaldo tienen acceso local restringido. [Piloto publicado](https://secureexam-piloto-gratis-lhqf.onrender.com/login)
+
 ## Pendientes de producto
 
 1. Completar la edición y reutilización de preguntas del banco y la gestión de asignaciones múltiples desde la interfaz.
