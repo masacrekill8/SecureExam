@@ -12,6 +12,8 @@ python backend/pilot_credentials.py .venv/credenciales-piloto-render.txt
 
 Conserva la clave de este piloto. Cambiarla en Render no cambia las contraseñas ya cargadas. Distribuye cada contraseña únicamente al titular de la cuenta correspondiente.
 
+`render-pilot-free.yaml` es la variante gratuita. La web ejecuta las migraciones y el cierre de exámenes al arrancar, y revisa vencimientos cada 30 segundos mientras está activa. Render suspende la web por inactividad, por lo que los intentos pendientes se procesan al volver a arrancar. PostgreSQL gratuito de Render caduca a los 30 días. [Límites de Render](https://render.com/docs/free)
+
 `render.yaml` describe un servicio de staging en `development`, con despliegues automáticos y entornos de vista previa desactivados. Render genera la clave de sesión. En una futura puesta en marcha autorizada, configura una conexión privada a PostgreSQL de staging mediante `DATABASE_URL` y verifica la cuenta, la región, el plan y la separación del entorno. [Especificación de Render](https://render.com/docs/blueprint-spec)
 
 Antes de iniciar una versión, revisa el plan de migración, verifica el respaldo y ejecuta `flask --app backend/run.py db upgrade` como tarea separada y autorizada contra el entorno previsto. El proceso Gunicorn solo sirve HTTP. Comprueba `/health`, inicio de sesión, permisos, propiedad de grupos y conectividad de base de datos. Comprueba los encabezados del proxy de staging y ajusta `TRUSTED_PROXY_HOPS` al número de saltos controlados y verificados. Con el valor inicial cero el limitador puede agrupar clientes por dirección del proxy.

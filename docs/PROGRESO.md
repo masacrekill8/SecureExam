@@ -56,6 +56,7 @@
 - El Blueprint del piloto define recursos separados en Render. El script carga cuentas, inscripciones y exámenes ficticios en una base vacía y aislada. Cada entorno genera sus propias contraseñas a partir de una clave privada.
 - Se aplicaron las migraciones y se ejecutó la carga dos veces en PostgreSQL aislado. Quedaron un administrador, tres profesores, quince estudiantes, tres exámenes publicados y tres borradores. Se comprobó el comando de cierre y pasaron las 16 pruebas de integración.
 - El servicio y la base de Render existentes se conservaron. Render creó el registro del Blueprint separado, pero rechazó la planificación con `need_payment_info` para la web, la base y el cron. El despliegue queda pendiente del método de pago y de la aprobación del plan.
+- Se preparó una variante gratuita con un solo servicio web y PostgreSQL. Se verificó su arranque en PostgreSQL local aislado, la carga de 19 cuentas y seis exámenes, y la respuesta de salud. Antes de reemplazar la instancia actual se requiere un respaldo verificado.
 
 ## Pendientes de producto
 
