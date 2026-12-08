@@ -11,6 +11,7 @@ from sqlalchemy.exc import IntegrityError
 from app.extensions import db
 from app.exam_completion import close_expired_batch
 from app.models import Exam, ExamAttempt, Permission, Role, User
+from app.pilot import seed_pilot
 
 
 DEFAULT_ROLES = {
@@ -165,6 +166,7 @@ def extend_exam_deadline(exam_id, minutes):
 
 
 def register_commands(app):
+    app.cli.add_command(seed_pilot)
     app.cli.add_command(seed_roles)
     app.cli.add_command(create_admin)
     app.cli.add_command(seed_permissions)

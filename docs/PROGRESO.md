@@ -51,6 +51,12 @@
 - Chromium confirmó que el flujo completo conserva el autoguardado, se recupera tras una desconexión y permite entregar y ver la nota.
 - Quedan por configurar las alertas en staging, confirmar el proxy y calibrar los cupos bajo carga normal de un grupo completo.
 
+## 2026-12-07 — Piloto reproducible
+
+- El Blueprint del piloto define recursos separados en Render. El script carga cuentas, inscripciones y exámenes ficticios en una base vacía y aislada. Cada entorno genera sus propias contraseñas a partir de una clave privada.
+- Se aplicaron las migraciones y se ejecutó la carga dos veces en PostgreSQL aislado. Quedaron un administrador, tres profesores, quince estudiantes, tres exámenes publicados y tres borradores. Se comprobó el comando de cierre y pasaron las 16 pruebas de integración.
+- El servicio y la base de Render existentes se conservaron. La aprobación del plan del piloto queda pendiente.
+
 ## Pendientes de producto
 
 1. Completar la edición y reutilización de preguntas del banco y la gestión de asignaciones múltiples desde la interfaz.
