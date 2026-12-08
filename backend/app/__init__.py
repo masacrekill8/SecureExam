@@ -8,6 +8,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 from app.extensions import db, migrate, csrf
 from config import Config
 from app.routes.admin import admin_bp
+from app.traffic import install_traffic_guard
 
 def create_app(test_config=None):
     app = Flask(__name__)
@@ -22,6 +23,7 @@ def create_app(test_config=None):
 
     # Inicializar extensiones
     db.init_app(app)
+    install_traffic_guard(app)
     csrf.init_app(app)
 
     project_root = Path(__file__).resolve().parents[2]

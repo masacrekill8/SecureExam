@@ -29,8 +29,12 @@ def app():
     os.environ.setdefault("SECRET_KEY", uuid4().hex)
     os.environ["DATABASE_URL"] = database_url
     from app import create_app
+    from app.traffic import WORKER_LIMITS
 
-    app = create_app({"TESTING": True, "SESSION_COOKIE_SECURE": True, "TRUSTED_PROXY_HOPS": 0})
+    app = create_app({
+        "TESTING": True, "SESSION_COOKIE_SECURE": True, "TRUSTED_PROXY_HOPS": 0,
+        "WORKER_TRAFFIC_LIMITS": {**WORKER_LIMITS, "login": (100, 200)},
+    })
     with app.app_context():
         upgrade(directory=app.extensions["migrate"].directory)
     runner = app.test_cli_runner()
@@ -511,3 +515,88 @@ def test_worker_closes_expired_attempts_and_teacher_tracks_progress(app, account
     assert grades['Sin iniciar']['Puntaje'] == ''
     history = student.get('/estudiante/historial', base_url=base)
     assert b'Examen seguimiento' in history.data and b'2.00' in history.data
+
+
+def test_public_burst_leaves_exam_capacity_available(monkeypatch):
+    from flask import Flask
+    import app.traffic as traffic
+
+    now = 100
+    monkeypatch.setattr(traffic, 'monotonic', lambda: now)
+    app = Flask(__name__)
+    app.config.update(SECRET_KEY='test-key-only', WORKER_TRAFFIC_LIMITS={**traffic.WORKER_LIMITS, 'public': (1, 2)})
+    traffic.install_traffic_guard(app)
+    app.add_url_rule('/public', 'public', lambda: ('', 204))
+    app.add_url_rule('/save', 'exams.save_answer', lambda: ('', 204), methods=['PUT'])
+    app.add_url_rule('/submit', 'exams.submit', lambda: ('', 204), methods=['POST'])
+    app.add_url_rule('/health', 'health', lambda: ('', 204))
+
+    client = app.test_client()
+    assert [client.get('/public').status_code for _ in range(2)] == [204, 204]
+    limited = client.get('/public')
+    assert (limited.status_code, limited.headers['Retry-After']) == (429, '1')
+    assert client.put('/save').status_code == 429
+    assert client.post('/submit').status_code == 429
+    signed_in = app.test_client()
+    with signed_in.session_transaction() as student:
+        student['auth_token'] = 'signed-test-session'
+    assert signed_in.put('/save').status_code == 204
+    assert signed_in.post('/submit').status_code == 204
+    assert client.get('/health').status_code == 204
+    now += 1
+    assert client.get('/public').status_code == 204
+
+
+def test_report_budget_is_shared_by_sessions_but_not_by_accounts(app, account, monkeypatch):
+    from app.traffic import USER_LIMITS
+
+    _, teacher = account('profesor')
+    _, other_teacher = account('profesor')
+    primary, second_session, other = (app.test_client() for _ in range(3))
+    for client, email in ((primary, teacher), (second_session, teacher), (other, other_teacher)):
+        assert login(client, email).status_code == 200
+    monkeypatch.setitem(app.config, 'USER_TRAFFIC_LIMITS', {**USER_LIMITS, 'report': (1, 60)})
+    base = 'https://localhost'
+    assert primary.get('/api/students?q=example', base_url=base).status_code == 200
+    limited = second_session.get('/api/students?q=example', base_url=base)
+    assert limited.status_code == 429
+    assert 1 <= int(limited.headers['Retry-After']) <= 60
+    assert other.get('/api/students?q=example', base_url=base).status_code == 200
+
+
+def test_incident_extension_preserves_closed_attempts(app, account):
+    from datetime import datetime, timedelta, timezone
+    from app.extensions import db
+    from app.models import Exam, ExamAssignment, ExamAttempt
+
+    teacher_id, _ = account('profesor')
+    student_id, student_email = account('estudiante')
+    finished_student_id, _ = account('estudiante')
+    now = datetime.now(timezone.utc)
+    old_deadline = now + timedelta(minutes=10)
+    with app.app_context():
+        exam = Exam(title='Examen incidente', teacher_id=teacher_id, status='published', ends_at=old_deadline)
+        exam.assignments.append(ExamAssignment(student_id=student_id))
+        db.session.add(exam)
+        db.session.flush()
+        live = ExamAttempt(exam_id=exam.id, student_id=student_id, deadline_at=old_deadline)
+        closed = ExamAttempt(exam_id=exam.id, student_id=finished_student_id, deadline_at=old_deadline,
+                             status='graded', submitted_at=now, graded_at=now, total_score=3)
+        db.session.add_all([live, closed])
+        db.session.commit()
+        exam_id, live_id, closed_id = exam.id, live.id, closed.id
+
+    student = app.test_client()
+    assert login(student, student_email).status_code == 200
+    path = f'/estudiante/intentos/{live_id}/plazo'
+    before = student.get(path, base_url='https://localhost').json['remaining_ms']
+    result = app.test_cli_runner().invoke(args=['extend-exam-deadline', str(exam_id), '--minutes', '5'])
+    assert result.exit_code == 0, result.output
+    assert 'Intentos vigentes ampliados: 1' in result.output
+    after = student.get(path, base_url='https://localhost').json['remaining_ms']
+    assert 299000 < after - before <= 300000
+    with app.app_context():
+        assert db.session.get(Exam, exam_id).ends_at == old_deadline + timedelta(minutes=5)
+        assert db.session.get(ExamAttempt, live_id).deadline_at == old_deadline + timedelta(minutes=5)
+        assert db.session.get(ExamAttempt, closed_id).deadline_at == old_deadline
+        assert db.session.get(ExamAttempt, closed_id).total_score == 3

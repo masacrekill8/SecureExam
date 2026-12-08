@@ -17,6 +17,7 @@ from sqlalchemy import select
 from app.extensions import db
 from app.login_security import consume_login_attempt
 from app.models import AuthSession, User
+from app.traffic import limit_authenticated_traffic
 
 
 auth_bp = Blueprint(
@@ -89,6 +90,10 @@ def permission_required(permission_code):
                     "error": "forbidden",
                     "message": "No tienes permiso para realizar esta acción."
                 }), 403
+
+            limited = limit_authenticated_traffic(user.id)
+            if limited is not None:
+                return limited
 
             return view(*args, **kwargs)
 

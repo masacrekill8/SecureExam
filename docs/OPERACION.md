@@ -12,4 +12,18 @@ Ejecuta el cierre automático en un proceso supervisado junto al servicio web y 
 
 Sin `--watch`, el comando procesa los intentos vencidos y termina. Se puede repetir tras una interrupción. PostgreSQL evita que dos procesos cierren simultáneamente el mismo intento. El Blueprint actual define el servicio web de staging. El proceso de cierre aún debe configurarse allí antes de un piloto.
 
+## Saturación de tráfico durante un examen
+
+Render proporciona mitigación DDoS en el borde. SecureExam rechaza ráfagas antes de consultar PostgreSQL mediante cupos por proceso para tráfico anónimo, login, sesiones, consultas costosas, inicio de examen, autoguardado y entrega. Una solicitud anónima a una URL de examen consume únicamente el cupo anónimo. Los cupos por cuenta se comparten entre procesos a través de PostgreSQL. Las respuestas limitadas incluyen HTTP 429 y `Retry-After`. [Protección DDoS de Render](https://render.com/docs/ddos-protection)
+
+Vigila latencia, HTTP 429 y 5xx por ruta, conexiones a PostgreSQL y los eventos `traffic.worker_rate_limited`. El evento se limita a una emisión por categoría y proceso cada minuto. Antes del piloto, configura alertas en el entorno autorizado y valida el número de saltos de proxy para el límite de inicio de sesión por IP. Los cupos por cuenta preservan el acceso de personas distintas en una red institucional compartida. Calibra los umbrales con carga normal en un entorno aislado. [Política de pruebas de Render](https://render.com/docs/penetration-testing)
+
+Si la interrupción afecta a un examen todavía abierto, un operador autorizado puede ampliar el plazo de los intentos vigentes. Confirma primero el entorno y el ID del examen. El navegador consulta el plazo actualizado al llegar al límite que conocía.
+
+```sh
+.venv/bin/python -m flask --app backend/run.py extend-exam-deadline ID_EXAMEN --minutes 10
+```
+
+El comando deja intactos los intentos vencidos o entregados y registra el ID, los minutos y la cantidad de intentos afectados. Si el examen ya cerró, revisa las entregas guardadas antes de decidir una reprogramación institucional.
+
 Ante una incidencia de aplicación, fija la revisión anterior solo si su esquema sigue siendo compatible. Si la incidencia afecta a datos, restaura un respaldo validado a una instancia aislada, comprueba la revisión Alembic y la integridad de tablas y relaciones, y autoriza el cambio de conexión antes de conmutar tráfico. Conserva la instancia original para diagnóstico y recuperación. Los retrocesos Alembic que eliminan tablas requieren una decisión explícita y respaldo verificado.

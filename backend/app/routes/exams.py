@@ -249,6 +249,14 @@ def room(attempt_id):
     )
 
 
+@exams_bp.get('/estudiante/intentos/<int:attempt_id>/plazo')
+@permission_required('exams.take')
+def remaining_time(attempt_id):
+    attempt = _student_attempt(attempt_id)
+    remaining = max(0, int((_deadline(attempt) - _now()).total_seconds() * 1000))
+    return jsonify(remaining_ms=remaining if attempt.submitted_at is None else 0)
+
+
 @exams_bp.put('/estudiante/intentos/<int:attempt_id>/respuestas/<int:question_id>')
 @permission_required('exams.take')
 def save_answer(attempt_id, question_id):

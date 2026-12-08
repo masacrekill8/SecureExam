@@ -1,15 +1,16 @@
+from datetime import datetime, timedelta, timezone
 from time import sleep
 
 import click
 
 from flask import current_app
 from flask.cli import with_appcontext
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.exam_completion import close_expired_batch
-from app.models import Permission, Role, User
+from app.models import Exam, ExamAttempt, Permission, Role, User
 
 
 DEFAULT_ROLES = {
@@ -139,11 +140,36 @@ def close_expired_exams(watch, interval):
         sleep(interval)
 
 
+@click.command('extend-exam-deadline')
+@click.argument('exam_id', type=click.IntRange(min=1))
+@click.option('--minutes', required=True, type=click.IntRange(1, 180))
+@with_appcontext
+def extend_exam_deadline(exam_id, minutes):
+    """Amplía los intentos vigentes de un examen durante una incidencia."""
+    exam = db.session.scalar(select(Exam).where(Exam.id == exam_id).with_for_update(key_share=True))
+    now = datetime.now(timezone.utc)
+    if exam is None or exam.status != 'published' or (exam.ends_at and exam.ends_at <= now):
+        raise click.ClickException('El examen debe estar publicado y abierto. Los intentos cerrados deben revisarse por separado.')
+    if exam.starts_at and exam.starts_at > now:
+        raise click.ClickException('El examen aún no está abierto.')
+    extension = timedelta(minutes=minutes)
+    result = db.session.execute(update(ExamAttempt).where(
+        ExamAttempt.exam_id == exam.id, ExamAttempt.status == 'in_progress',
+        ExamAttempt.submitted_at.is_(None), ExamAttempt.deadline_at > now,
+    ).values(deadline_at=ExamAttempt.deadline_at + extension))
+    if exam.ends_at:
+        exam.ends_at += extension
+    db.session.commit()
+    current_app.logger.info('exam.deadline_extended exam_id=%d minutes=%d attempts=%d', exam_id, minutes, result.rowcount)
+    click.echo(f'Intentos vigentes ampliados: {result.rowcount}')
+
+
 def register_commands(app):
     app.cli.add_command(seed_roles)
     app.cli.add_command(create_admin)
     app.cli.add_command(seed_permissions)
     app.cli.add_command(close_expired_exams)
+    app.cli.add_command(extend_exam_deadline)
 
 DEFAULT_PERMISSIONS = {
     "users.read": (

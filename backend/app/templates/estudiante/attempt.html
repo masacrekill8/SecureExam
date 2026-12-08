@@ -10,6 +10,7 @@
 <form
   id="attempt-form" class="form-stack" action="{{ url_for('exams.submit', attempt_id=attempt.id) }}" method="post"
   data-remaining-ms="{{ ((deadline - now).total_seconds() * 1000)|round|int }}"
+  data-deadline-url="{{ url_for('exams.remaining_time', attempt_id=attempt.id) }}"
 >
   <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% for item in attempt.exam.exam_questions %}

@@ -43,6 +43,14 @@
 - Trece pruebas pasaron en PostgreSQL 18 aislado. Se verificaron el cierre sin navegador, la espera de intentos vigentes, el salto de filas bloqueadas, la repetición segura del comando, el control de acceso y la neutralización de fórmulas en el CSV.
 - Un ensayo con el proceso continuo cerró por sí solo un intento al vencer. La vista previa local ejecuta el proceso cada 15 segundos.
 
+## 2026-12-07 — Mitigación de saturación HTTP
+
+- Se añadieron cupos separados por categoría y por cuenta. El tráfico sin sesión no consume los cupos de autoguardado ni entrega. Se devuelve HTTP 429 con `Retry-After` y los avisos de saturación se registran con frecuencia acotada.
+- El navegador aplica espera progresiva al reintentar guardados y consulta el plazo del servidor al vencer su temporizador. Un operador puede ampliar los intentos vigentes desde la CLI durante una incidencia.
+- La primera ejecución mostró que el cupo general de login intervenía en la prueba aislada del límite por IP. Se separó la configuración de esas pruebas y se añadió una prueba específica de saturación. Las 16 pruebas pasaron en PostgreSQL aislado.
+- Chromium confirmó que el flujo completo conserva el autoguardado, se recupera tras una desconexión y permite entregar y ver la nota.
+- Quedan por configurar las alertas en staging, confirmar el proxy y calibrar los cupos bajo carga normal de un grupo completo.
+
 ## Pendientes de producto
 
 1. Completar la edición y reutilización de preguntas del banco y la gestión de asignaciones múltiples desde la interfaz.

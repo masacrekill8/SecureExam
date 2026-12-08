@@ -12,14 +12,17 @@ from app.models.login_limit import LoginLimit
 
 def consume_login_attempt(email):
     """Reserva un intento antes de comprobar la contraseña, incluso con varios workers."""
-    seconds = 15 * 60
+    address = request.remote_addr or 'unknown'
+    return consume_quota(((f'ip:{address}', 60), (f'login:{address}:{email}', 8)), 15 * 60)
+
+
+def consume_quota(scopes, seconds):
     now = int(time())
     window, elapsed = divmod(now, seconds)
-    address = request.remote_addr or 'unknown'
     secret = current_app.secret_key.encode()
 
     with db.engine.begin() as connection:
-        for scope, limit in ((f'ip:{address}', 60), (f'login:{address}:{email}', 8)):
+        for scope, limit in scopes:
             key = hmac_new(secret, scope.encode(), sha256).hexdigest()
             statement = insert(LoginLimit).values(key=key, window=window, count=1)
             statement = statement.on_conflict_do_update(
