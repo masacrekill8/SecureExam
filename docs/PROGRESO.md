@@ -70,6 +70,10 @@
 - Las señales dependen del navegador y pueden producir falsos positivos. La cancelación se confirma en el servidor cuando recibe el aviso. La sala vuelve a intentar enviarlo mientras la pestaña está abierta.
 - Pasaron 18 pruebas de integración. Chromium reprodujo ambos motivos de cancelación y verificó también que una recarga normal conserva las respuestas guardadas.
 
+## Manuales de usuario
+
+- Se publicaron tres guías en PDF con pasos numerados, capturas de SecureExam con datos ficticios e índices navegables. Se verificaron la apertura, el texto, las capturas y los enlaces en cada archivo.
+
 ## Pendientes de producto
 
 1. Completar la edición y reutilización de preguntas del banco y la gestión de asignaciones múltiples desde la interfaz.

@@ -35,3 +35,4 @@ Abre `http://127.0.0.1:5000/login`. Utiliza una base PostgreSQL local aislada co
 - [Auditoría inicial](docs/AUDITORIA.md)
 - [Arquitectura y API](docs/API.md)
 - [Operación y recuperación](docs/OPERACION.md)
+- Manuales de usuario en PDF para [administración](docs/manuales/manual-administrador.pdf), [profesorado](docs/manuales/manual-profesor.pdf) y [estudiantes](docs/manuales/manual-estudiante.pdf).
